@@ -13,15 +13,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check zip
+      - name: Find project zip
         id: chk
         shell: bash
         run: |
-          if [ -f HerBrowser-Windows-1.7.zip ]; then
+          f=$(find . -maxdepth 2 -iname 'HerBrowser-Windows*.zip' -not -path './.git/*' | head -n 1)
+          if [ -n "$f" ]; then
             echo "have=true" >> "$GITHUB_OUTPUT"
+            echo "zip=$f" >> "$GITHUB_OUTPUT"
+            echo "Found: $f"
           else
             echo "have=false" >> "$GITHUB_OUTPUT"
-            echo "HerBrowser-Windows-1.7.zip not found: Windows build skipped"
+            echo "::warning::HerBrowser-Windows-1.7.zip not found in the repository. Upload it to the repo root (Add file - Upload files)."
+            echo "Files in repo root:"
+            ls -la
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then exit 1; fi
           fi
 
       - name: Node 20
@@ -33,7 +39,7 @@ jobs:
       - name: Unpack project
         if: steps.chk.outputs.have == 'true'
         shell: pwsh
-        run: Expand-Archive -Path HerBrowser-Windows-1.7.zip -DestinationPath winapp -Force
+        run: Expand-Archive -Path "${{ steps.chk.outputs.zip }}" -DestinationPath winapp -Force
 
       - name: Install
         if: steps.chk.outputs.have == 'true'
