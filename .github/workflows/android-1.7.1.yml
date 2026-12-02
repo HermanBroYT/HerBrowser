@@ -93,6 +93,81 @@ jobs:
           echo "gradle_cmd=$GRADLE_CMD" >> "$GITHUB_OUTPUT"
           echo "Android project root: $ROOT"
 
+      - name: Fix duplicate rl declaration in showSplashScreen
+        shell: bash
+        env:
+          PROJECT_ROOT: ${{ steps.project.outputs.root }}
+        run: |
+          set -Eeuo pipefail
+          cd "$PROJECT_ROOT"
+          python3 <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          java_root = Path("app/src/main/java")
+          if not java_root.is_dir():
+              print("Java source directory not found; skipping targeted source patch.")
+              raise SystemExit(0)
+
+          declaration = re.compile(
+              r'(?m)^(?P<indent>[ \t]*)LinearLayout\.LayoutParams[ \t]+rl'
+              r'([ \t]*=[ \t]*new[ \t]+LinearLayout\.LayoutParams[ \t]*'
+              r'\([ \t]*MATCH[ \t]*,[ \t]*WRAP[ \t]*\)[ \t]*;)',
+          )
+
+          patched = False
+          for source in java_root.rglob("*.java"):
+              code = source.read_text(encoding="utf-8", errors="replace")
+              method = re.search(
+                  r'\bshowSplashScreen\s*\([^)]*\)\s*\{',
+                  code
+              )
+              if not method:
+                  continue
+
+              # Find the end of the method by balancing braces.
+              opening = code.find("{", method.start())
+              depth = 0
+              end = None
+              for index in range(opening, len(code)):
+                  if code[index] == "{":
+                      depth += 1
+                  elif code[index] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          end = index + 1
+                          break
+
+              if end is None:
+                  print(f"Could not safely parse {source}; leaving it unchanged.")
+                  continue
+
+              body = code[opening:end]
+              matches = list(declaration.finditer(body))
+              if len(matches) < 2:
+                  continue
+
+              # Keep the first declaration; turn subsequent duplicate
+              # declarations into assignments to the existing variable.
+              for match in reversed(matches[1:]):
+                  replacement = (
+                      match.group("indent") + "rl" + match.group(2)
+                  )
+                  body = body[:match.start()] + replacement + body[match.end():]
+
+              code = code[:opening] + body + code[end:]
+              source.write_text(code, encoding="utf-8")
+              print(f"Patched duplicate rl declaration in {source}")
+              patched = True
+
+          if not patched:
+              print(
+                  "No repeated exact declaration was found in showSplashScreen(). "
+                  "No source files were changed; inspect the Java compiler error."
+              )
+          PY
+
       - name: Build Release APK
         shell: bash
         env:
