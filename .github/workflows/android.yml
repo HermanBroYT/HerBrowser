@@ -109,102 +109,99 @@ jobs:
           if not java_root.is_dir():
               raise SystemExit("Android Java source directory was not found.")
 
-          # Match declarations even when Java formats the constructor across
-          # multiple lines, as in: new
-          # LinearLayout.LayoutParams(...);
-          declaration = re.compile(
+          method_re = re.compile(
+              r'\bshowParentsScreen\s*\([^)]*\)\s*\{'
+          )
+          # Match a typed local declaration of rl, allowing different
+          # LayoutParams types and whitespace/newline formatting.
+          rl_declaration_re = re.compile(
               r'(?m)^(?P<indent>[ \t]*)'
-              r'LinearLayout\.LayoutParams[ \t]+rl'
-              r'[ \t]*=[ \t]*new[ \t\r\n]+'
-              r'LinearLayout\.LayoutParams[ \t\r\n]*'
-              r'\([^;]*?\)[ \t]*;',
-              re.DOTALL,
+              r'(?:(?:final|volatile)\s+)?'
+              r'(?:[\w$.]+(?:\s*<[^;\n]+>)?\s+)+'
+              r'rl(?P<space>[ \t]*)='
           )
 
-          patched_files = []
-
-          def method_body_bounds(source, method_match):
-              opening = source.find("{", method_match.start())
-              if opening < 0:
-                  return None
-
+          def find_method_end(source, opening):
+              """Find matching brace while ignoring Java comments and literals."""
               depth = 0
-              in_string = False
-              in_char = False
-              in_line_comment = False
-              in_block_comment = False
+              i = opening
+              state = "code"
               escaped = False
 
-              i = opening
               while i < len(source):
                   ch = source[i]
                   nxt = source[i + 1] if i + 1 < len(source) else ""
 
-                  if in_line_comment:
+                  if state == "line_comment":
                       if ch == "\n":
-                          in_line_comment = False
-                  elif in_block_comment:
+                          state = "code"
+                  elif state == "block_comment":
                       if ch == "*" and nxt == "/":
-                          in_block_comment = False
+                          state = "code"
                           i += 1
-                  elif in_string or in_char:
+                  elif state in ("string", "char"):
                       if escaped:
                           escaped = False
                       elif ch == "\\":
                           escaped = True
-                      elif in_string and ch == '"':
-                          in_string = False
-                      elif in_char and ch == "'":
-                          in_char = False
-                  elif ch == "/" and nxt == "/":
-                      in_line_comment = True
-                      i += 1
-                  elif ch == "/" and nxt == "*":
-                      in_block_comment = True
-                      i += 1
-                  elif ch == '"':
-                      in_string = True
-                  elif ch == "'":
-                      in_char = True
-                  elif ch == "{":
-                      depth += 1
-                  elif ch == "}":
-                      depth -= 1
-                      if depth == 0:
-                          return opening, i + 1
+                      elif state == "string" and ch == '"':
+                          state = "code"
+                      elif state == "char" and ch == "'":
+                          state = "code"
+                  else:
+                      if ch == "/" and nxt == "/":
+                          state = "line_comment"
+                          i += 1
+                      elif ch == "/" and nxt == "*":
+                          state = "block_comment"
+                          i += 1
+                      elif ch == '"':
+                          state = "string"
+                      elif ch == "'":
+                          state = "char"
+                      elif ch == "{":
+                          depth += 1
+                      elif ch == "}":
+                          depth -= 1
+                          if depth == 0:
+                              return i + 1
                   i += 1
-
               return None
 
-          method_pattern = re.compile(
-              r'\b(?P<name>showSplashScreen|showParentsScreen)\s*\([^)]*\)\s*\{'
-          )
+          changed = False
+          found_target = False
 
-          for source_file in java_root.rglob("*.java"):
-              source = source_file.read_text(encoding="utf-8", errors="replace")
-              matches = list(method_pattern.finditer(source))
+          for java_file in java_root.rglob("*.java"):
+              source = java_file.read_text(encoding="utf-8", errors="replace")
+              matches = list(method_re.finditer(source))
+              if not matches:
+                  continue
+
+              found_target = True
               edits = []
 
-              for method_match in matches:
-                  bounds = method_body_bounds(source, method_match)
-                  if bounds is None:
-                      print(f"WARNING: Could not safely parse {source_file}; skipped method.")
+              for match in matches:
+                  opening = source.find("{", match.start(), match.end())
+                  closing = find_method_end(source, opening)
+                  if closing is None:
+                      raise SystemExit(
+                          f"Could not safely parse showParentsScreen() in {java_file}"
+                      )
+
+                  body = source[opening:closing]
+                  declarations = list(rl_declaration_re.finditer(body))
+
+                  if len(declarations) <= 1:
                       continue
 
-                  body_start, body_end = bounds
-                  body = source[body_start:body_end]
-                  declarations = list(declaration.finditer(body))
-
-                  if len(declarations) < 2:
-                      continue
-
-                  # Keep the first local declaration. Convert later duplicate
-                  # declarations into assignments to that existing variable.
+                  # Preserve the first declaration. Turn every later typed
+                  # declaration into an assignment to the existing rl variable.
                   for duplicate in reversed(declarations[1:]):
                       replacement = (
                           duplicate.group("indent")
-                          + "rl = "
-                          + duplicate.group(0).split("=", 1)[1].strip()
+                          + "rl"
+                          + duplicate.group("space")
+                          + "="
                       )
                       body = (
                           body[:duplicate.start()]
@@ -212,28 +209,30 @@ jobs:
                           + body[duplicate.end():]
                       )
 
-                  edits.append((body_start, body_end, body))
+                  edits.append((opening, closing, body))
                   print(
-                      f"Fixed {len(declarations) - 1} duplicate rl declaration(s) "
-                      f"in {method_match.group('name')}() at {source_file}"
+                      f"{java_file}: converted {len(declarations) - 1} "
+                      "duplicate rl declaration(s) in showParentsScreen()"
                   )
 
-              for body_start, body_end, new_body in reversed(edits):
-                  source = source[:body_start] + new_body + source[body_end:]
+              for opening, closing, body in reversed(edits):
+                  source = source[:opening] + body + source[closing:]
 
               if edits:
-                  source_file.write_text(source, encoding="utf-8")
-                  patched_files.append(str(source_file))
+                  java_file.write_text(source, encoding="utf-8")
+                  changed = True
 
-          if not patched_files:
-              print(
-                  "No duplicate rl declarations were found in the targeted methods. "
-                  "No source files were changed."
+          if not found_target:
+              raise SystemExit(
+                  "showParentsScreen() was not found in app/src/main/java. "
+                  "The source layout differs from the expected project."
               )
-          else:
-              print("Patched Java files:")
-              for name in patched_files:
-                  print(f" - {name}")
+
+          if not changed:
+              print(
+                  "No duplicate typed rl declaration was found in "
+                  "showParentsScreen(); leaving Java source unchanged."
+              )
           PY
 
       - name: Build Release APK
