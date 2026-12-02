@@ -24,114 +24,144 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
-      - name: Set up Gradle 8.5
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
 
-      # Finds the project archive regardless of its filename or subdirectory.
-      # Also supports archives that contain an extra top-level project folder.
-      - name: Find and unpack Android project
+      - name: Locate Android project
+        id: project
         shell: bash
         run: |
           set -Eeuo pipefail
 
-          mapfile -t archives < <(
-            find . -type f -iname '*.zip' \
-              -not -path './.git/*' \
-              -print | sort -V
-          )
+          # First, use a project already checked into the repository.
+          if [[ -f "app/build.gradle" || -f "app/build.gradle.kts" ]]; then
+            ROOT="$GITHUB_WORKSPACE"
+            echo "Found Android project in repository root."
+          else
+            # Otherwise, look for a ZIP archive anywhere in the repository.
+            mapfile -t archives < <(
+              find "$GITHUB_WORKSPACE" -type f -iname '*.zip' \
+                -not -path '*/.git/*' -print | sort -V
+            )
 
-          if (( ${#archives[@]} == 0 )); then
-            echo "::error::No ZIP archive was found in the repository. Add the Android project ZIP and push it again."
-            exit 1
-          fi
+            if (( ${#archives[@]} == 0 )); then
+              echo "::error::No Android project was found. The repository must contain app/build.gradle(.kts), or a ZIP archive containing an Android Gradle project."
+              echo "Repository files:"
+              find "$GITHUB_WORKSPACE" -maxdepth 3 -type f \
+                -not -path '*/.git/*' | sort | head -150
+              exit 1
+            fi
 
-          ZIP_FILE="${archives[-1]}"
-          echo "Using archive: $ZIP_FILE"
+            ZIP_FILE="${archives[-1]}"
+            echo "Using project archive: $ZIP_FILE"
 
-          EXTRACT_DIR="$RUNNER_TEMP/herbrowser-project"
-          mkdir -p "$EXTRACT_DIR"
-          unzip -q -o "$ZIP_FILE" -d "$EXTRACT_DIR"
+            EXTRACT_DIR="$RUNNER_TEMP/android-project"
+            mkdir -p "$EXTRACT_DIR"
+            unzip -q -o "$ZIP_FILE" -d "$EXTRACT_DIR"
 
-          APP_GRADLE_FILE="$(
-            find "$EXTRACT_DIR" -type f \
+            APP_FILE="$(find "$EXTRACT_DIR" -type f \
               \( -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' \) \
-              -print -quit
-          )"
+              -print -quit)"
 
-          if [[ -z "$APP_GRADLE_FILE" ]]; then
-            echo "::error::The ZIP archive does not contain app/build.gradle or app/build.gradle.kts."
-            echo "Archive contents:"
-            find "$EXTRACT_DIR" -maxdepth 4 -type f | head -100
+            if [[ -z "$APP_FILE" ]]; then
+              echo "::error::ZIP archive does not contain app/build.gradle or app/build.gradle.kts."
+              find "$EXTRACT_DIR" -maxdepth 4 -type f | head -150
+              exit 1
+            fi
+
+            ROOT="${APP_FILE%/app/build.gradle}"
+            ROOT="${ROOT%/app/build.gradle.kts}"
+          fi
+
+          if [[ ! -f "$ROOT/settings.gradle" && ! -f "$ROOT/settings.gradle.kts" ]]; then
+            echo "::error::settings.gradle or settings.gradle.kts is missing from the Android project."
             exit 1
           fi
 
-          PROJECT_DIR="${APP_GRADLE_FILE%/app/build.gradle}"
-          PROJECT_DIR="${PROJECT_DIR%/app/build.gradle.kts}"
-
-          if [[ ! -f "$PROJECT_DIR/settings.gradle" && ! -f "$PROJECT_DIR/settings.gradle.kts" ]]; then
-            echo "::error::The Android project root was found, but settings.gradle(.kts) is missing: $PROJECT_DIR"
-            exit 1
+          if [[ ! -f "$ROOT/gradlew" ]]; then
+            echo "No Gradle wrapper found; the installed Gradle command will be used."
+            GRADLE_CMD="gradle"
+          else
+            chmod +x "$ROOT/gradlew"
+            GRADLE_CMD="./gradlew"
           fi
 
-          echo "Project directory: $PROJECT_DIR"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+          echo "gradle_cmd=$GRADLE_CMD" >> "$GITHUB_OUTPUT"
+          echo "Android project root: $ROOT"
 
       - name: Build Release APK
         shell: bash
+        env:
+          PROJECT_ROOT: ${{ steps.project.outputs.root }}
+          GRADLE_CMD: ${{ steps.project.outputs.gradle_cmd }}
         run: |
           set -Eeuo pipefail
-          cd "$PROJECT_DIR"
-          gradle assembleRelease --no-daemon
+          cd "$PROJECT_ROOT"
 
-          mapfile -t apks < <(
-            find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print 2>/dev/null
+          if [[ "$GRADLE_CMD" == "./gradlew" ]]; then
+            ./gradlew assembleRelease --no-daemon
+          else
+            gradle assembleRelease --no-daemon
+          fi
+
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          mapfile -t APKS < <(
+            find . -type f -path '*/build/outputs/apk/release/*.apk' -print
           )
 
-          if (( ${#apks[@]} == 0 )); then
-            echo "::error::Gradle finished, but no Release APK was created."
+          if (( ${#APKS[@]} == 0 )); then
+            echo "::error::Build completed but no Release APK was found."
             exit 1
           fi
 
-          echo "APK files created:"
-          printf '%s\n' "${apks[@]}"
+          for apk in "${APKS[@]}"; do
+            cp "$apk" "$GITHUB_WORKSPACE/output/"
+          done
+
+          echo "Created APK files:"
+          ls -lh "$GITHUB_WORKSPACE/output/"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: HerBrowser-apk
-          path: |
-            **/build/outputs/apk/release/*.apk
+          path: output/*.apk
           if-no-files-found: error
           retention-days: 14
 
       - name: Read app version
         id: version
         shell: bash
+        env:
+          PROJECT_ROOT: ${{ steps.project.outputs.root }}
         run: |
           set -Eeuo pipefail
 
-          VERSION="$(python3 - "$PROJECT_DIR" <<'PY'
+          VERSION="$(python3 - "$PROJECT_ROOT" <<'PY'
           import pathlib
           import re
           import sys
 
           root = pathlib.Path(sys.argv[1])
-          candidates = [
+          files = [
               root / "app" / "build.gradle",
               root / "app" / "build.gradle.kts",
               root / "build.gradle",
               root / "build.gradle.kts",
           ]
 
-          for file in candidates:
+          for file in files:
               if not file.is_file():
                   continue
-              text = file.read_text(encoding="utf-8", errors="replace")
-              match = re.search(r'\bversionName\s*(?:=\s*)?["\']([^"\']+)["\']', text)
+              source = file.read_text(encoding="utf-8", errors="replace")
+              match = re.search(
+                  r'\bversionName\s*(?:=\s*)?["\']([^"\']+)["\']',
+                  source
+              )
               if match:
                   print(match.group(1))
                   break
@@ -140,22 +170,21 @@ jobs:
 
           if [[ -z "$VERSION" ]]; then
             VERSION="0.0.${GITHUB_RUN_NUMBER}"
-            echo "::warning::versionName was not found; using $VERSION for the release tag."
+            echo "::warning::versionName was not found; using $VERSION."
           fi
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Detected app version: $VERSION"
+          echo "App version: $VERSION"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: HerBrowser ${{ steps.version.outputs.version }}
+          tag_name: v${{ steps.version.outputs.version }}-${{ github.run_number }}
+          name: HerBrowser ${{ steps.version.outputs.version }} (build ${{ github.run_number }})
           body: |
             HerBrowser for Android.
 
-            Download the APK from the release assets to install or update the app.
-          files: |
-            **/build/outputs/apk/release/*.apk
+            Download the APK from the release assets.
+          files: output/*.apk
           fail_on_unmatched_files: true
           make_latest: true
