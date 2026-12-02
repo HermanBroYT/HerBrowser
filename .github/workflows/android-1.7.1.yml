@@ -93,7 +93,7 @@ jobs:
           echo "gradle_cmd=$GRADLE_CMD" >> "$GITHUB_OUTPUT"
           echo "Android project root: $ROOT"
 
-      - name: Fix duplicate rl declaration in showSplashScreen
+      - name: Fix duplicate rl declarations in screen methods
         shell: bash
         env:
           PROJECT_ROOT: ${{ steps.project.outputs.root }}
@@ -103,69 +103,136 @@ jobs:
           python3 <<'PY'
           from pathlib import Path
           import re
-          import sys
 
           java_root = Path("app/src/main/java")
           if not java_root.is_dir():
-              print("Java source directory not found; skipping targeted source patch.")
-              raise SystemExit(0)
+              raise SystemExit("Android Java source directory was not found.")
 
+          # Match declarations even when Java formats the constructor across
+          # multiple lines, as in: new
+          # LinearLayout.LayoutParams(...);
           declaration = re.compile(
-              r'(?m)^(?P<indent>[ \t]*)LinearLayout\.LayoutParams[ \t]+rl'
-              r'([ \t]*=[ \t]*new[ \t]+LinearLayout\.LayoutParams[ \t]*'
-              r'\([ \t]*MATCH[ \t]*,[ \t]*WRAP[ \t]*\)[ \t]*;)',
+              r'(?m)^(?P<indent>[ \t]*)'
+              r'LinearLayout\.LayoutParams[ \t]+rl'
+              r'[ \t]*=[ \t]*new[ \t\r\n]+'
+              r'LinearLayout\.LayoutParams[ \t\r\n]*'
+              r'\([^;]*?\)[ \t]*;',
+              re.DOTALL,
           )
 
-          patched = False
-          for source in java_root.rglob("*.java"):
-              code = source.read_text(encoding="utf-8", errors="replace")
-              method = re.search(
-                  r'\bshowSplashScreen\s*\([^)]*\)\s*\{',
-                  code
-              )
-              if not method:
-                  continue
+          patched_files = []
 
-              # Find the end of the method by balancing braces.
-              opening = code.find("{", method.start())
+          def method_body_bounds(source, method_match):
+              opening = source.find("{", method_match.start())
+              if opening < 0:
+                  return None
+
               depth = 0
-              end = None
-              for index in range(opening, len(code)):
-                  if code[index] == "{":
+              in_string = False
+              in_char = False
+              in_line_comment = False
+              in_block_comment = False
+              escaped = False
+
+              i = opening
+              while i < len(source):
+                  ch = source[i]
+                  nxt = source[i + 1] if i + 1 < len(source) else ""
+
+                  if in_line_comment:
+                      if ch == "\n":
+                          in_line_comment = False
+                  elif in_block_comment:
+                      if ch == "*" and nxt == "/":
+                          in_block_comment = False
+                          i += 1
+                  elif in_string or in_char:
+                      if escaped:
+                          escaped = False
+                      elif ch == "\\":
+                          escaped = True
+                      elif in_string and ch == '"':
+                          in_string = False
+                      elif in_char and ch == "'":
+                          in_char = False
+                  elif ch == "/" and nxt == "/":
+                      in_line_comment = True
+                      i += 1
+                  elif ch == "/" and nxt == "*":
+                      in_block_comment = True
+                      i += 1
+                  elif ch == '"':
+                      in_string = True
+                  elif ch == "'":
+                      in_char = True
+                  elif ch == "{":
                       depth += 1
-                  elif code[index] == "}":
+                  elif ch == "}":
                       depth -= 1
                       if depth == 0:
-                          end = index + 1
-                          break
+                          return opening, i + 1
+                  i += 1
 
-              if end is None:
-                  print(f"Could not safely parse {source}; leaving it unchanged.")
-                  continue
+              return None
 
-              body = code[opening:end]
-              matches = list(declaration.finditer(body))
-              if len(matches) < 2:
-                  continue
+          method_pattern = re.compile(
+              r'\b(?P<name>showSplashScreen|showParentsScreen)\s*\([^)]*\)\s*\{'
+          )
 
-              # Keep the first declaration; turn subsequent duplicate
-              # declarations into assignments to the existing variable.
-              for match in reversed(matches[1:]):
-                  replacement = (
-                      match.group("indent") + "rl" + match.group(2)
+          for source_file in java_root.rglob("*.java"):
+              source = source_file.read_text(encoding="utf-8", errors="replace")
+              matches = list(method_pattern.finditer(source))
+              edits = []
+
+              for method_match in matches:
+                  bounds = method_body_bounds(source, method_match)
+                  if bounds is None:
+                      print(f"WARNING: Could not safely parse {source_file}; skipped method.")
+                      continue
+
+                  body_start, body_end = bounds
+                  body = source[body_start:body_end]
+                  declarations = list(declaration.finditer(body))
+
+                  if len(declarations) < 2:
+                      continue
+
+                  # Keep the first local declaration. Convert later duplicate
+                  # declarations into assignments to that existing variable.
+                  for duplicate in reversed(declarations[1:]):
+                      replacement = (
+                          duplicate.group("indent")
+                          + "rl = "
+                          + duplicate.group(0).split("=", 1)[1].strip()
+                      )
+                      body = (
+                          body[:duplicate.start()]
+                          + replacement
+                          + body[duplicate.end():]
+                      )
+
+                  edits.append((body_start, body_end, body))
+                  print(
+                      f"Fixed {len(declarations) - 1} duplicate rl declaration(s) "
+                      f"in {method_match.group('name')}() at {source_file}"
                   )
-                  body = body[:match.start()] + replacement + body[match.end():]
 
-              code = code[:opening] + body + code[end:]
-              source.write_text(code, encoding="utf-8")
-              print(f"Patched duplicate rl declaration in {source}")
-              patched = True
+              for body_start, body_end, new_body in reversed(edits):
+                  source = source[:body_start] + new_body + source[body_end:]
 
-          if not patched:
+              if edits:
+                  source_file.write_text(source, encoding="utf-8")
+                  patched_files.append(str(source_file))
+
+          if not patched_files:
               print(
-                  "No repeated exact declaration was found in showSplashScreen(). "
-                  "No source files were changed; inspect the Java compiler error."
+                  "No duplicate rl declarations were found in the targeted methods. "
+                  "No source files were changed."
               )
+          else:
+              print("Patched Java files:")
+              for name in patched_files:
+                  print(f" - {name}")
           PY
 
       - name: Build Release APK
