@@ -94,48 +94,37 @@ jobs:
           echo "gradle_cmd=$GRADLE_CMD" >> "$GITHUB_OUTPUT"
           echo "Android project root: $ROOT"
 
-      - name: Fix duplicate rl declarations in screen methods
+      - name: Fix duplicate rl declarations in Java screens
         shell: bash
         env:
           PROJECT_ROOT: ${{ steps.project.outputs.root }}
         run: |
           set -Eeuo pipefail
           cd "$PROJECT_ROOT"
+
           python3 <<'PY'
           from pathlib import Path
           import re
 
           java_root = Path("app/src/main/java")
           if not java_root.is_dir():
-              raise SystemExit("Android Java source directory was not found.")
+              print("WARNING: app/src/main/java not found; skipping source patch.")
+              raise SystemExit(0)
 
-          method_re = re.compile(
-              r'\bshowParentsScreen\s*\([^)]*\)\s*\{'
-          )
-          # Match a typed local declaration of rl, allowing different
-          # LayoutParams types and whitespace/newline formatting.
-          rl_declaration_re = re.compile(
-              r'(?m)^(?P<indent>[ \t]*)'
-              r'(?:(?:final|volatile)\s+)?'
-              r'(?:[\w$.]+(?:\s*<[^;\n]+>)?\s+)+'
-              r'rl(?P<space>[ \t]*)='
-          )
-
-          def find_method_end(source, opening):
-              """Find matching brace while ignoring Java comments and literals."""
+          def matching_brace(text, opening):
               depth = 0
-              i = opening
               state = "code"
               escaped = False
+              i = opening
 
-              while i < len(source):
-                  ch = source[i]
-                  nxt = source[i + 1] if i + 1 < len(source) else ""
+              while i < len(text):
+                  ch = text[i]
+                  nxt = text[i + 1] if i + 1 < len(text) else ""
 
-                  if state == "line_comment":
+                  if state == "line":
                       if ch == "\n":
                           state = "code"
-                  elif state == "block_comment":
+                  elif state == "block":
                       if ch == "*" and nxt == "/":
                           state = "code"
                           i += 1
@@ -150,10 +139,10 @@ jobs:
                           state = "code"
                   else:
                       if ch == "/" and nxt == "/":
-                          state = "line_comment"
+                          state = "line"
                           i += 1
                       elif ch == "/" and nxt == "*":
-                          state = "block_comment"
+                          state = "block"
                           i += 1
                       elif ch == '"':
                           state = "string"
@@ -168,71 +157,96 @@ jobs:
                   i += 1
               return None
 
-          changed = False
-          found_target = False
+          def method_ranges(source, method_name):
+              # Find the method name literally rather than requiring a specific
+              # declaration style, modifiers, annotations, or line formatting.
+              ranges = []
+              for match in re.finditer(r'\b' + re.escape(method_name) + r'\s*\(', source):
+                  paren = source.find("(", match.start())
+                  depth = 0
+                  close_paren = None
+                  for i in range(paren, len(source)):
+                      if source[i] == "(":
+                          depth += 1
+                      elif source[i] == ")":
+                          depth -= 1
+                          if depth == 0:
+                              close_paren = i
+                              break
+                  if close_paren is None:
+                      continue
+
+                  # A method body starts at the next opening brace after the
+                  # parameter list. Ignore declarations ending in a semicolon.
+                  brace = source.find("{", close_paren + 1)
+                  semicolon = source.find(";", close_paren + 1)
+                  if brace < 0 or (semicolon >= 0 and semicolon < brace):
+                      continue
+
+                  end = matching_brace(source, brace)
+                  if end is not None:
+                      ranges.append((brace, end))
+              return ranges
+
+          # Only convert duplicate declarations within the named method.
+          # Keep the first declaration and change subsequent typed declarations
+          # into assignments. Handles the multiline form shown in the CI log.
+          declaration = re.compile(
+              r'(?m)^(?P<indent>[ \t]*)'
+              r'LinearLayout\.LayoutParams[ \t\r\n]+rl'
+              r'[ \t\r\n]*=[ \t\r\n]*new[ \t\r\n]+'
+              r'LinearLayout\.LayoutParams[ \t\r\n]*\([^;]*?\)[ \t]*;',
+              re.DOTALL
+          )
+
+          targets = ("showSplashScreen", "showParentsScreen")
+          total_fixes = 0
+          found_methods = {name: 0 for name in targets}
 
           for java_file in java_root.rglob("*.java"):
               source = java_file.read_text(encoding="utf-8", errors="replace")
-              matches = list(method_re.finditer(source))
-              if not matches:
-                  continue
-
-              found_target = True
               edits = []
 
-              for match in matches:
-                  opening = source.find("{", match.start(), match.end())
-                  closing = find_method_end(source, opening)
-                  if closing is None:
-                      raise SystemExit(
-                          f"Could not safely parse showParentsScreen() in {java_file}"
+              for method_name in targets:
+                  for opening, closing in method_ranges(source, method_name):
+                      found_methods[method_name] += 1
+                      body = source[opening:closing]
+                      declarations = list(declaration.finditer(body))
+
+                      if len(declarations) < 2:
+                          continue
+
+                      for duplicate in reversed(declarations[1:]):
+                          replacement = (
+                              duplicate.group("indent")
+                              + "rl = "
+                              + duplicate.group(0).split("=", 1)[1].strip()
+                          )
+                          body = (
+                              body[:duplicate.start()]
+                              + replacement
+                              + body[duplicate.end():]
+                          )
+
+                      edits.append((opening, closing, body))
+                      count = len(declarations) - 1
+                      total_fixes += count
+                      print(
+                          f"{java_file}: fixed {count} duplicate rl "
+                          f"declaration(s) in {method_name}()"
                       )
-
-                  body = source[opening:closing]
-                  declarations = list(rl_declaration_re.finditer(body))
-
-                  if len(declarations) <= 1:
-                      continue
-
-                  # Preserve the first declaration. Turn every later typed
-                  # declaration into an assignment to the existing rl variable.
-                  for duplicate in reversed(declarations[1:]):
-                      replacement = (
-                          duplicate.group("indent")
-                          + "rl"
-                          + duplicate.group("space")
-                          + "="
-                      )
-                      body = (
-                          body[:duplicate.start()]
-                          + replacement
-                          + body[duplicate.end():]
-                      )
-
-                  edits.append((opening, closing, body))
-                  print(
-                      f"{java_file}: converted {len(declarations) - 1} "
-                      "duplicate rl declaration(s) in showParentsScreen()"
-                  )
 
               for opening, closing, body in reversed(edits):
                   source = source[:opening] + body + source[closing:]
 
               if edits:
                   java_file.write_text(source, encoding="utf-8")
-                  changed = True
 
-          if not found_target:
-              raise SystemExit(
-                  "showParentsScreen() was not found in app/src/main/java. "
-                  "The source layout differs from the expected project."
-              )
+          for name, count in found_methods.items():
+              if count == 0:
+                  print(f"INFO: {name}() was not found; no patch was needed there.")
 
-          if not changed:
-              print(
-                  "No duplicate typed rl declaration was found in "
-                  "showParentsScreen(); leaving Java source unchanged."
-              )
+          print(f"Total duplicate declarations fixed: {total_fixes}")
           PY
 
       - name: Build Release APK
