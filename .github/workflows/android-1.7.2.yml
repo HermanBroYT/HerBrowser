@@ -26,12 +26,25 @@ jobs:
 
       - name: Unpack project
         run: |
-          z=$(ls HerBrowser-[0-9]*.zip 2>/dev/null | sort -V | tail -n 1)
-          test -n "$z" || { echo "::error::Upload HerBrowser-1.7.2.zip to the repo root"; exit 1; }
-          echo "Using $z"
+          echo "--- Содержимое текущей директории ---"
+          ls -la
+          
+          # Ищем любой zip-файл, начинающийся на HerBrowser
+          z=$(ls HerBrowser*.zip 2>/dev/null | sort -V | tail -n 1)
+          
+          if [ -z "$z" ]; then
+            echo "::error::Файл HerBrowser*.zip не найден в корне репозитория. Пожалуйста, загрузите его."
+            exit 1
+          fi
+          
+          echo "Используется файл: $z"
           rm -rf app/src app/build.gradle build.gradle settings.gradle gradle.properties
           unzip -q -o "$z"
-          test -f app/build.gradle || { echo "::error::app/build.gradle missing after unzip"; exit 1; }
+          
+          if [ ! -f app/build.gradle ]; then
+            echo "::error::app/build.gradle отсутствует после распаковки. Проверьте структуру архива."
+            exit 1
+          fi
 
       - name: Build APK
         env:
