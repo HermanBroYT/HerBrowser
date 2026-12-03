@@ -24,27 +24,7 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Unpack project
-        run: |
-          echo "--- Содержимое текущей директории ---"
-          ls -la
-          
-          # Ищем любой zip-файл, начинающийся на HerBrowser
-          z=$(ls HerBrowser*.zip 2>/dev/null | sort -V | tail -n 1)
-          
-          if [ -z "$z" ]; then
-            echo "::error::Файл HerBrowser*.zip не найден в корне репозитория. Пожалуйста, загрузите его."
-            exit 1
-          fi
-          
-          echo "Используется файл: $z"
-          rm -rf app/src app/build.gradle build.gradle settings.gradle gradle.properties
-          unzip -q -o "$z"
-          
-          if [ ! -f app/build.gradle ]; then
-            echo "::error::app/build.gradle отсутствует после распаковки. Проверьте структуру архива."
-            exit 1
-          fi
+      # Шаг Unpack project удален, так как файлы уже лежат в репозитории
 
       - name: Build APK
         env:
