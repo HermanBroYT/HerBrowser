@@ -13,28 +13,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 1. Сначала даем права на выполнение локальному gradlew
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      # 2. Устанавливаем Java 17 (как того требует ваш build.gradle)
       - name: Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Инициализируем Gradle wrapper (он сам скачает нужную версию Gradle, указанную в проекте)
-      - name: Gradle setup
+      # Устанавливаем глобальный Gradle 8.5 (так как файла gradlew нет)
+      - name: Gradle 8.5
         uses: gradle/actions/setup-gradle@v4
         with:
-          validate-wrappers: false # Отключаем проверку, чтобы не было ошибок
+          gradle-version: '8.5'
 
-      # 4. Собираем APK
       - name: Build APK
         env:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        # Используем глобальный gradle
+        run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
