@@ -1152,11 +1152,13 @@ abstract class Screens extends Base {
 
         body.addView(checkRow("Родительский контроль включён", on));
 
-        TextView rl = tv("Кто вы", 15, text);
-        rl.setTypeface(null, Typeface.BOLD);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        rlp.topMargin = dp(18);
-        body.addView(rl, rlp);
+        // ИСПРАВЛЕНО: Изменены имена переменных во избежание конфликта
+        TextView roleTitle = tv("Кто вы", 15, text);
+        roleTitle.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams roleTitleParams = new LinearLayout.LayoutParams(WRAP, WRAP);
+        roleTitleParams.topMargin = dp(18);
+        body.addView(roleTitle, roleTitleParams);
+        
         final String[] role = {store.getStr("pc_role", "Мама")};
         final TextView rM = tv("Мама", 14, text);
         final TextView rP = tv("Папа", 14, text);
@@ -1180,11 +1182,11 @@ abstract class Screens extends Base {
             paintRole.run();
         });
         LinearLayout roles = new LinearLayout(this);
-        LinearLayout.LayoutParams rcp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        rcp.topMargin = dp(8);
-        rcp.rightMargin = dp(8);
-        roles.addView(rM, rcp);
-        roles.addView(rP, rcp);
+        LinearLayout.LayoutParams roleChipParams = new LinearLayout.LayoutParams(WRAP, WRAP);
+        roleChipParams.topMargin = dp(8);
+        roleChipParams.rightMargin = dp(8);
+        roles.addView(rM, roleChipParams);
+        roles.addView(rP, roleChipParams);
         body.addView(roles);
         paintRole.run();
 
@@ -2013,4 +2015,4 @@ abstract class Screens extends Base {
             // игнорируем
         }
     }
-}
+            }
