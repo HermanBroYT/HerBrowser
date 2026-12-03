@@ -24,28 +24,7 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Unpack project
-        run: |
-          # Ищем архив, начиная с HerBrowser- или любой .zip в корне
-          z=$(ls -1 HerBrowser-*.zip *.zip 2>/dev/null | head -n 1)
-          
-          if [ -z "$z" ]; then
-            echo "::error::Архив с исходниками не найден в корне репозитория!"
-            echo "Найденные zip-файлы:"
-            ls -la *.zip 2>/dev/null || echo "Нет zip-файлов в корне."
-            echo "Пожалуйста, загрузите HerBrowser-1.7.1.zip в корень репозитория."
-            exit 1
-          fi
-          
-          echo "Using $z"
-          # Очищаем старые файлы проекта перед распаковкой
-          rm -rf app/src app/build.gradle build.gradle settings.gradle gradle.properties
-          unzip -q -o "$z"
-          
-          if [ ! -f app/build.gradle ]; then
-            echo "::error::app/build.gradle отсутствует после распаковки. Проверьте структуру архива."
-            exit 1
-          fi
+      # Шаг Unpack project удален, так как мы используем исходники напрямую
 
       - name: Build APK
         env:
