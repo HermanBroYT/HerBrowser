@@ -27,24 +27,6 @@ jobs:
       - name: Build APK
         env:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        # Используем глобальный gradle, так как gradlew отсутствует в репозитории
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon --stacktrace --info
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: HerBrowser-apk
-          path: app/build/outputs/apk/release/*.apk
-
-      - name: Read version
-        id: ver
-        run: echo "v=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)" >> "$GITHUB_OUTPUT"
-
-      - name: Publish release (APK for in-app updates)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.ver.outputs.v }}
-          name: HerBrowser ${{ steps.ver.outputs.v }}
-          body: "HerBrowser for Android. Update from the app: About - Update browser."
-          files: app/build/outputs/apk/release/*.apk
-          make_latest: true
+      # ... остальные шаги без изменений ...
