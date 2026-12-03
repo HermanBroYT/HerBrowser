@@ -19,33 +19,33 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Устанавливаем глобальный Gradle 8.5 (так как файла gradlew нет)
       - name: Gradle 8.5
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
 
-      - name: Build APK
-        env:
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        # Используем глобальный gradle
-        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: Build APK (Debug)
+        # Собираем Debug версию, ей не нужны ключи подписи
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HerBrowser-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: HerBrowser-debug-apk
+          # Ищем APK в папке debug
+          path: app/build/outputs/apk/debug/*.apk
 
-      - name: Read version
-        id: ver
-        run: echo "v=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)" >> "$GITHUB_OUTPUT"
-
-      - name: Publish release (APK for in-app updates)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.ver.outputs.v }}
-          name: HerBrowser ${{ steps.ver.outputs.v }}
-          body: "HerBrowser for Android. Update from the app: About - Update browser."
-          files: app/build/outputs/apk/release/*.apk
-          make_latest: true
+      # Шаг с релизом я закомментировал, так как для Debug он не нужен, 
+      # и туда нельзя загружать неподписанные релизы
+      # - name: Read version
+      #   id: ver
+      #   run: echo "v=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)" >> "$GITHUB_OUTPUT"
+      #
+      # - name: Publish release
+      #   uses: softprops/action-gh-release@v2
+      #   with:
+      #     tag_name: v${{ steps.ver.outputs.v }}
+      #     name: HerBrowser ${{ steps.ver.outputs.v }}
+      #     body: "HerBrowser for Android."
+      #     files: app/build/outputs/apk/debug/*.apk
+      #     make_latest: true
