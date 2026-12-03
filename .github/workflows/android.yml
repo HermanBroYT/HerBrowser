@@ -1,0 +1,71 @@
+name: Android CI
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.5
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Unpack project
+        run: |
+          # Ищем архив с исходниками в корне
+          z=$(ls -1 HerBrowser-*.zip *.zip 2>/dev/null | head -n 1)
+          
+          if [ -z "$z" ]; then
+            echo "::error::Архив с исходниками не найден в корне репозитория!"
+            echo "Найденные zip-файлы:"
+            ls -la *.zip 2>/dev/null || echo "Нет zip-файлов в корне."
+            exit 1
+          fi
+          
+          echo "Using $z"
+          # Очищаем старые файлы перед распаковкой
+          rm -rf app/src app/build.gradle build.gradle settings.gradle gradle.properties
+          unzip -q -o "$z"
+          
+          if [ ! -f app/build.gradle ]; then
+            echo "::error::app/build.gradle отсутствует после распаковки. Проверьте структуру архива."
+            exit 1
+          fi
+
+      - name: Build APK
+        env:
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HerBrowser-apk
+          path: app/build/outputs/apk/release/*.apk
+
+      - name: Read version
+        id: ver
+        run: echo "v=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release (APK for in-app updates)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: HerBrowser ${{ steps.ver.outputs.v }}
+          body: "HerBrowser for Android. Update from the app: About - Update browser."
+          files: app/build/outputs/apk/release/*.apk
+          make_latest: true
