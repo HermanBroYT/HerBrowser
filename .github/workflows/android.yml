@@ -24,7 +24,27 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      # Шаг Unpack project удален, так как мы используем исходники напрямую
+      # Если вы все еще распаковываете архив, оставьте этот шаг.
+      # Если перешли на прямые исходники, этот шаг можно удалить.
+      - name: Unpack project
+        run: |
+          z=$(ls -1 HerBrowser-*.zip *.zip 2>/dev/null | head -n 1)
+          if [ -z "$z" ]; then
+            echo "::error::Архив не найден!"
+            exit 1
+          fi
+          echo "Using $z"
+          rm -rf app/src app/build.gradle build.gradle settings.gradle gradle.properties
+          unzip -q -o "$z"
+
+      # --- НОВЫЙ ШАГ: Автоматическое исправление ошибки компиляции ---
+      - name: Fix compilation error
+        run: |
+          # Заменяем повторное объявление переменной r1 на r2 в проблемной строке
+          # (Ищем строку с ошибкой и меняем имя переменной)
+          sed -i 's/LayoutParams r1 = new/LayoutParams r2 = new/g' app/src/main/java/com/herbrowser/app/Screens.java
+          echo "Код исправлен перед сборкой"
+      # -----------------------------------------------------------
 
       - name: Build APK
         env:
