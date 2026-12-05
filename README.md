@@ -1,23 +1,25 @@
-# HerБраузер 1.7.2
+# HerBrowser 1.7.3
 
-Быстрый. Удобный. Для тебя. Браузер для Android на WebView.
+Android WebView browser. Minimum Android 5.0 (API 21).
 
-**Android:** 5.0 (API 21) и новее, рассчитан на Android 14. Ярлык сайта на рабочем столе: Android 8.0+. Разрешение на уведомления: Android 13+.
+## Build APK in GitHub Actions
+1. Create a GitHub repository and upload the **contents** of this folder (including the hidden `.github` folder) to its root.
+2. Open the **Actions** tab and enable workflows if GitHub asks.
+3. Run **Android CI** with **Run workflow**, or push a commit.
+4. Open the completed workflow run and download the `HerBrowser-1.7.3-apk` artifact.
+5. To publish an update release for the in-app updater, create and push a tag such as `v1.7.3`.
 
-## Новое в 1.7.2\n- Обои главного экрана: выбор изображения из галереи или снимка с камеры.\n- Настройка источника погоды: Яндекс.Погода, Open-Meteo или собственная ссылка.\n- Плавнее переходы при смене темы и цветов.\n- Отключение родительского контроля с удалением PIN доступно только после подтверждения PIN.\n\n## Новое в 1.7.1
-- Сканирование QR-кода: «Меню → Сканировать QR-код» → «Камера» или «Фото из галереи». Сайт из QR-кода открывается сразу.
-- «О приложении»: если на GitHub вышла новая версия, появляется кнопка «Обновить браузер»: APK скачивается и открывается для установки.
+The workflow builds directly from the repository. Do not upload this ZIP into the repository and do not put the project inside an extra folder.
 
-## Новое в 1.7
-- Погода в левом верхнем углу главного экрана: температура в градусах (Яндекс.Погода).
-- Родительский контроль: дата рождения, режимы Kids (4–11), Teenager (12–15) и обычный (16–18), роль родителя (Мама/Папа) и имя.
-- Сканирование QR-кода: переход на страницу или в приложение (Меню → «Сканировать QR-код»).
-- Кнопка «Скачать видео» убрана из меню.
+## Version 1.7.3 changes
+- GitHub Actions builds the repository directly and uploads the release APK as an artifact.
+- History entries show the visit time beside the URL.
+- Parental control includes a switch to prohibit private tabs.
+- PIN deletion can be scheduled for 24 hours and cancelled before expiry.
+- The parental-control screen clears its PIN when a saved birth date indicates age 18 or older.
+- QR scanner, bookmarks, downloads, password storage and existing browser features from 1.7.2 are retained.
 
-## Исправлено в 1.7
-- Пароли: Email (имя пользователя) виден, пароль скрыт; показать его можно после подтверждения блокировкой экрана. Если блокировки экрана нет, пароль остаётся скрытым.
-- Очистка истории только через раздел «История» (отдельной кнопки в «Памяти» нет).
-- Убрана полоска при входе в поиск.
-
-## История версий
-1.0 браузер · 1.1 меню, приветствие · 1.2 настройки, меню «⋮» · 1.3 вкладки как в Opera · 1.4 загрузки без .bin, голосовой поиск · 1.5 защита сайтов, перевод, папка загрузок · 1.6 родительский контроль, экономия аккумулятора · 1.7 см. выше.
+## Important
+- GitHub Actions cannot create an APK until the project is pushed to GitHub and the workflow runs.
+- For installable updates over an existing app, configure GitHub Actions secrets `KEYSTORE_BASE64` (the Base64-encoded `herbrowser.jks`) and `KEY_PASSWORD`; the keystore alias must be `herbrowser`. Keep the same signing key for every release. Never commit keystore files or passwords. Without these secrets, the workflow creates a debug-signed APK for testing; it may not install as an update over a differently signed build.
+- The 18+ behavior relies on the birth date entered in parental-control settings; it is not an independent age-verification system.
