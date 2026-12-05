@@ -57,7 +57,7 @@ import java.util.Locale;
 
 abstract class Base extends Activity {
 
-    static final String VERSION = "1.7.2";
+    static final String VERSION = "1.7.3";
     static final int PINK = 0xFFE0409A;
     static final int VIOLET = 0xFF8B3FE8;
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -453,8 +453,23 @@ abstract class Base extends Activity {
 
     /** Контроль действует, пока он включён и ребёнку нет 18 лет. */
     boolean pcActive() {
-        if (!"1".equals(store.getStr("pc_on", "0")) || !pinSet()) return false;
         int a = ageOf(pcDob());
+        if (a >= 18 && (pinSet() || "1".equals(store.getStr("pc_on", "0")))) {
+            store.setStr("pc_on", "0");
+            store.setStr("pc_hash", "");
+            store.setStr("pc_salt", "");
+            store.setStr("pc_pin_delete_at", "0");
+            return false;
+        }
+        long removeAt = 0L;
+        try { removeAt = Long.parseLong(store.getStr("pc_pin_delete_at", "0")); } catch (Exception ignored) { }
+        if (removeAt > 0L && System.currentTimeMillis() >= removeAt) {
+            store.setStr("pc_hash", "");
+            store.setStr("pc_salt", "");
+            store.setStr("pc_pin_delete_at", "0");
+            return false;
+        }
+        if (!"1".equals(store.getStr("pc_on", "0")) || !pinSet()) return false;
         return a >= 0 && a < 18;
     }
 

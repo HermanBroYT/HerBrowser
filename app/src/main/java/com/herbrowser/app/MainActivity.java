@@ -1,6 +1,5 @@
 package com.herbrowser.app;
 
-import android.graphics.BitmapFactory;
 import android.Manifest;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
@@ -1509,6 +1508,7 @@ public class MainActivity extends Screens {
 
     @Override
     void newTab(boolean priv) {
+        if (priv && pcDeny("priv")) return;
         Tab t = makeTab(priv);
         tabs.add(t);
         select(t);

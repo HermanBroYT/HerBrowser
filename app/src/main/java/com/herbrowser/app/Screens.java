@@ -47,7 +47,6 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 import android.webkit.CookieManager;
 import android.webkit.MimeTypeMap;
 import android.webkit.URLUtil;
@@ -66,6 +65,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Date;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -646,7 +647,14 @@ abstract class Screens extends Base {
                         store.remove(key, idx);
                         render[0].run();
                     };
-                    list.addView(listRow(firstLetter(it[0]), avatarColor(it[1]), it[0], it[1],
+                    String historySubtitle = it[1];
+                    if (mode == 1 && it.length > 2) {
+                        try {
+                            historySubtitle = it[1] + "  ·  " + new SimpleDateFormat("HH:mm", Locale.getDefault())
+                                    .format(new Date(Long.parseLong(it[2])));
+                        } catch (Exception ignored) { }
+                    }
+                    list.addView(listRow(firstLetter(it[0]), avatarColor(it[1]), it[0], historySubtitle,
                             v -> {
                                 dlg[0].dismiss();
                                 go(it[1]);
@@ -1152,6 +1160,7 @@ abstract class Screens extends Base {
         final boolean[] bh = {pcBlocks("hist")};
         final boolean[] bd = {pcBlocks("dl")};
         final boolean[] bp = {pcBlocks("pw")};
+        final boolean[] bpriv = {"1".equals(store.getStr("pc_blk_priv", "0"))};
         final int nowYear = Calendar.getInstance().get(Calendar.YEAR);
 
         LinearLayout body = new LinearLayout(this);
@@ -1256,6 +1265,32 @@ abstract class Screens extends Base {
         body.addView(checkRow("Очищать историю браузера", bh));
         body.addView(checkRow("Удалять установки (загрузки)", bd));
         body.addView(checkRow("Удалять пароли", bp));
+        body.addView(checkRow("Запретить создание приватных вкладок", bpriv));
+
+        long pendingPinRemoval = 0L;
+        try { pendingPinRemoval = Long.parseLong(store.getStr("pc_pin_delete_at", "0")); } catch (Exception ignored) { }
+        if (pendingPinRemoval > 0L && System.currentTimeMillis() >= pendingPinRemoval) {
+            store.setStr("pc_hash", "");
+            store.setStr("pc_salt", "");
+            store.setStr("pc_pin_delete_at", "0");
+            pendingPinRemoval = 0L;
+        }
+        final long pendingRemovalAt = pendingPinRemoval;
+        if (pendingRemovalAt > 0L) {
+            body.addView(tv("Удаление PIN-кода запланировано. Можно отменить до истечения 24 часов.", 13, sub));
+            body.addView(bigButton("Отменить удаление PIN-кода", () -> {
+                store.setStr("pc_pin_delete_at", "0");
+                toast("Удаление PIN-кода отменено");
+                showParentalScreen();
+            }));
+        } else {
+            body.addView(bigButton("Удалить PIN-код через 24 часа", () -> askPin(() ->
+                    confirm("PIN-код будет удалён через 24 часа. Продолжить?", () -> {
+                        store.setStr("pc_pin_delete_at", String.valueOf(System.currentTimeMillis() + 24L * 60L * 60L * 1000L));
+                        toast("Удаление PIN-кода запланировано на 24 часа");
+                        showParentalScreen();
+                    }))));
+        }
 
         TextView t2 = tv("Запрещённые сайты", 15, text);
         t2.setTypeface(null, Typeface.BOLD);
@@ -1296,9 +1331,9 @@ abstract class Screens extends Base {
                     renderSites[0].run();
                 });
                 r.addView(x);
-                LinearLayout.LayoutParams rlSite = new LinearLayout.LayoutParams(MATCH, WRAP);
-                rlSite.topMargin = dp(6);
-                sites.addView(r, rlSite);
+                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(MATCH, WRAP);
+                rl.topMargin = dp(6);
+                sites.addView(r, rl);
             }
         };
         renderSites[0].run();
@@ -1367,8 +1402,13 @@ abstract class Screens extends Base {
             store.setStr("pc_blk_hist", bh[0] ? "1" : "0");
             store.setStr("pc_blk_dl", bd[0] ? "1" : "0");
             store.setStr("pc_blk_pw", bp[0] ? "1" : "0");
-            if (on[0] && age >= 18) {
-                toast("Сохранено. Ребёнку уже 18 лет, ограничения не действуют");
+            store.setStr("pc_blk_priv", bpriv[0] ? "1" : "0");
+            if (age >= 18) {
+                store.setStr("pc_on", "0");
+                store.setStr("pc_hash", "");
+                store.setStr("pc_salt", "");
+                store.setStr("pc_pin_delete_at", "0");
+                toast("Ребёнку исполнилось 18 лет: родительский контроль и PIN-код отключены");
             } else {
                 toast(on[0] ? "Родительский контроль включён (режим " + modeOfAge(age) + ")"
                         : "Родительский контроль выключен");
@@ -2097,4 +2137,4 @@ abstract class Screens extends Base {
             // игнорируем
         }
     }
-                        }
+}
