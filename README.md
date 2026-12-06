@@ -73,17 +73,3 @@ APK создаётся GitHub Actions; сам архив исходного ко
 - Сборка: Gradle + GitHub Actions
 
 Спасибо, что пользуетесь HerBrowser! 💜
-
-## 🖼️ Галерея интерфейса
-
-Макеты экранов, включённые в приложение:
-
-- **Обои:** `app/src/main/res/drawable-nodpi/update_wallpaper.png`
-- **PIN-код родительского контроля:** `app/src/main/res/drawable-nodpi/update_parental_pin.png`
-- **Сканирование QR-кода:** `app/src/main/res/drawable-nodpi/update_qr.png`
-- **Очистить историю:** `app/src/main/res/drawable-nodpi/update_clear_history.png`
-- **Добавить ссылку:** `app/src/main/res/drawable-nodpi/update_add_link.png`
-- **Добавление нового пароля:** `app/src/main/res/drawable-nodpi/update_add_password.png`
-- **Закрыть все вкладки:** `app/src/main/res/drawable-nodpi/update_close_tabs.png`
-
-Все семь изображений доступны в приложении в разделе **Настройки → О приложении → Новый дизайн HerBrowser 1.8.1**.
