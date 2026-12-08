@@ -9,3 +9,8 @@
 Сборка запускается через GitHub Actions (`workflow_dispatch` или push). APK публикуется как артефакт; для создания GitHub Release нужно отправить тег вида `v1.8.3`.
 
 Важно: архив подготовлен с исправлениями конфигурации, но сборка на GitHub Actions должна быть запущена в вашем репозитории для окончательной проверки.
+
+
+## Fix: missing launcher icon resource
+
+The launcher image is included in both `res/drawable/` and `res/drawable-nodpi/` as `herbrowser_cover.png`. The CI workflow now checks that both files exist and that the manifest points to the resource before starting Gradle.
