@@ -65,6 +65,7 @@ import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -80,6 +81,7 @@ import android.widget.VideoView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.ByteArrayInputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -1140,7 +1142,7 @@ public class MainActivity extends Screens {
         logoAnim.setInterpolator(new AccelerateDecelerateInterpolator());
         if (!saver) logoAnim.start();
 
-        SpannableStringBuilder sb = new SpannableStringBuilder("HerБраузер");
+        SpannableStringBuilder sb = new SpannableStringBuilder("HerBrowser");
         sb.setSpan(new ForegroundColorSpan(PINK), 0, 3, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new ForegroundColorSpan(text), 3, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         TextView title = new TextView(this);
@@ -1166,11 +1168,20 @@ public class MainActivity extends Screens {
         col.addView(privLabel, plp);
         fadeViews.add(privLabel);
 
-        homeSearch = field("\uD83D\uDD0D  Введите адрес или поисковый запрос");
-        homeSearch.setSelectAllOnFocus(false);
-        homeSearch.setOnFocusChangeListener((v, focus) -> setSearchMode(focus));
         searchRow = new LinearLayout(this);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView enginePick = tv("⌕", 25, accent);
+        enginePick.setGravity(Gravity.CENTER);
+        enginePick.setBackground(box(card, 18));
+        rip(enginePick, 18);
+        press(enginePick);
+        enginePick.setOnClickListener(v -> chooseSearchEngine());
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(dp(48), dp(48));
+        ep.rightMargin = dp(8);
+        searchRow.addView(enginePick, ep);
+        homeSearch = field("Введите адрес или поисковый запрос");
+        homeSearch.setSelectAllOnFocus(false);
+        homeSearch.setOnFocusChangeListener((v, focus) -> setSearchMode(focus));
         searchRow.addView(homeSearch, new LinearLayout.LayoutParams(0, WRAP, 1f));
         TextView mic = tv("\uD83C\uDFA4", 20, accent);
         mic.setGravity(Gravity.CENTER);
@@ -1372,6 +1383,16 @@ public class MainActivity extends Screens {
 
     // ---------------------------------------------------------------- WebView
 
+    boolean isAdHost(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase(java.util.Locale.ROOT);
+        String[] blocked = {"doubleclick.net", "googlesyndication.com", "googleadservices.com",
+                "adservice.google.com", "adnxs.com", "adsrvr.org", "taboola.com",
+                "outbrain.com", "adform.net", "amazon-adsystem.com"};
+        for (String domain : blocked) if (h.equals(domain) || h.endsWith("." + domain)) return true;
+        return false;
+    }
+
     WebView createWebView(final Tab t) {
         final WebView w = new WebView(this);
         WebSettings s = w.getSettings();
@@ -1387,11 +1408,25 @@ public class MainActivity extends Screens {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         if (t.priv) s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        else if ("1".equals(store.getStr("data_saver", "0"))) s.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         if (!t.priv) w.addJavascriptInterface(new NotifBridge(t), "HerNotify");
 
         w.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if ("1".equals(store.getStr("adblock", "0"))) {
+                    String host = request.getUrl().getHost();
+                    String allow = store.getStr("ad_allow", "").trim().toLowerCase(java.util.Locale.ROOT);
+                    boolean allowed = !allow.isEmpty() && (host.equals(allow) || host.endsWith("." + allow));
+                    if (!allowed && isAdHost(host)) {
+                        return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
+                    }
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
@@ -1770,6 +1805,17 @@ public class MainActivity extends Screens {
     }
 
     @Override
+    void chooseSearchEngine() {
+        String current = store.getStr("search_engine", "yandex");
+        builder().setTitle("Поисковая система")
+                .setSingleChoiceItems(new String[]{"Яндекс", "Google"}, "google".equals(current) ? 1 : 0,
+                        (dialog, which) -> {
+                            store.setStr("search_engine", which == 1 ? "google" : "yandex");
+                            dialog.dismiss();
+                            toast(which == 1 ? "Выбран Google" : "Выбран Яндекс");
+                        }).setNegativeButton("Отмена", null).show();
+    }
+
     void go(String input) {
         String u = toUrl(input);
         if (u == null) return;
@@ -2669,16 +2715,20 @@ public class MainActivity extends Screens {
         c.addView(line, lp);
 
         String[] glyphs = {"\uD83D\uDD16", "\u2B07", "\uD83D\uDCF7", "\uD83D\uDD52",
-                "\uD83D\uDD11", "\uFF0B", "\u2699"};
+                "\uD83D\uDD11", "\uFF0B", "\u2699", "\uD83D\uDCE6", "\uD83D\uDEE1", "\uD83C\uDF19"};
         String[] names = {"Закладки", "Загрузки", "Сканировать QR-код", "История", "Пароли",
-                "Добавить страницу в закладки", "Настройки"};
+                "Добавить страницу в закладки", "Настройки", "Экономия трафика", "Блокировка рекламы", "Ночной режим"};
         String[] descs = {"Сохранённые страницы", "Файлы и изображения",
                 "Переход на страницу или в приложение", "Посещённые страницы", "Сохранённые пароли",
-                "Сохранить текущую страницу", "Оформление, безопасность, погода"};
+                "Сохранить текущую страницу", "Оформление, безопасность, погода",
+                "Быстрая загрузка из кэша", "Фильтр рекламных доменов", "Тёмная тема по расписанию"};
         final Runnable[] acts = {
                 () -> showListScreen(0), () -> showListScreen(2),
                 () -> showQrScanner(), () -> showListScreen(1), () -> showListScreen(3),
-                () -> toggleBookmark(), () -> showSettings(true)};
+                () -> toggleBookmark(), () -> showSettings(true),
+                () -> { boolean on = !"1".equals(store.getStr("data_saver", "0")); store.setStr("data_saver", on ? "1" : "0"); toast(on ? "Экономия трафика включена" : "Экономия трафика выключена"); },
+                () -> { boolean on = !"1".equals(store.getStr("adblock", "0")); store.setStr("adblock", on ? "1" : "0"); toast(on ? "Блокировка рекламы включена" : "Блокировка рекламы выключена"); },
+                () -> { boolean on = !"1".equals(store.getStr("night_theme", "0")); store.setStr("night_theme", on ? "1" : "0"); applyTheme(); reloadMainUi(); toast(on ? "Ночной режим включён" : "Ночной режим выключен"); }};
         ScrollView sv = new ScrollView(this);
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);

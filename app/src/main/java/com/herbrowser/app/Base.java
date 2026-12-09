@@ -58,7 +58,7 @@ import java.util.Locale;
 
 abstract class Base extends Activity {
 
-    static final String VERSION = "1.8.4";
+    static final String VERSION = "2.0";
     static final int PINK = 0xFFE0409A;
     static final int VIOLET = 0xFF8B3FE8;
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -304,7 +304,11 @@ abstract class Base extends Activity {
                 || s.startsWith("localhost") || s.contains("."));
         if (!looksUrl) {
             try {
-                return "https://yandex.ru/search/?text=" + URLEncoder.encode(s, "UTF-8");
+                String engine = store.getStr("search_engine", "yandex");
+                String base = "google".equals(engine)
+                        ? "https://www.google.com/search?q="
+                        : "https://yandex.ru/search/?text=";
+                return base + URLEncoder.encode(s, "UTF-8");
             } catch (Exception e) {
                 return null;
             }
@@ -619,11 +623,25 @@ abstract class Base extends Activity {
         }
     }
 
+    boolean nightScheduleActive() {
+        if (!"1".equals(store.getStr("night_theme", "0"))) return false;
+        try {
+            String from = store.getStr("night_from", "21:00");
+            String to = store.getStr("night_to", "07:00");
+            String[] a = from.split(":"), b = to.split(":");
+            int start = Integer.parseInt(a[0]) * 60 + Integer.parseInt(a[1]);
+            int end = Integer.parseInt(b[0]) * 60 + Integer.parseInt(b[1]);
+            Calendar c = Calendar.getInstance();
+            int now = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+            return start <= end ? now >= start && now < end : now >= start || now < end;
+        } catch (Exception e) { return false; }
+    }
+
     void applyTheme() {
         String mode = store.getStr("theme", "light");
         boolean sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        dark = "dark".equals(mode) || ("system".equals(mode) && sysDark);
+        dark = nightScheduleActive() || "dark".equals(mode) || ("system".equals(mode) && sysDark);
         Integer cb = customColor("c_bg");
         Integer ca = customColor("c_accent");
         if (cb != null) {

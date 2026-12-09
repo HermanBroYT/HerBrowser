@@ -64,6 +64,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.VideoView;
+import android.widget.MediaController;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -90,15 +92,17 @@ abstract class Screens extends Base {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(4), dp(16), dp(16));
-        String[] g = {"\uD83C\uDFA8", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\u2139"};
-        String[] n = {"Оформление", "Память", "Уведомления сайтов", "Экономия аккумулятора", "Погода", "Безопасность", "О приложении"};
-        String[] ds = {"Тема и свои цвета", "Кэш и сохранённые данные",
-                "Сайты и мессенджеры", "Включать при низком заряде",
-                "Яндекс.Погода слева вверху",
+        String[] g = {"🎨", "💾", "🔔", "🔋", "⛅", "🔍", "🌙", "🔒", "ℹ"};
+        String[] n = {"Оформление", "Память", "Уведомления сайтов", "Экономия аккумулятора",
+                "Погода", "Поиск", "Ночной режим и реклама", "Безопасность", "О приложении"};
+        String[] ds = {"Тема и свои цвета", "Кэш и сохранённые данные", "Сайты и мессенджеры",
+                "Включать при низком заряде", "Погода на главном экране",
+                "Яндекс или Google по умолчанию", "Экономия трафика, блокировка рекламы, ночной режим",
                 "Родительский контроль, защита, установки", "Версия и сведения"};
         final Runnable[] acts = {() -> showThemeScreen(true), () -> showMemoryScreen(),
                 () -> showNotifScreen(), () -> showSaverScreen(), () -> showWeatherSettings(),
-                () -> showSecurityScreen(), () -> showAboutScreen()};
+                () -> showSearchSettings(), () -> showBrowserModes(), () -> showSecurityScreen(),
+                () -> showAboutScreen()};
         for (int i = 0; i < n.length; i++) {
             final int idx = i;
             body.addView(menuRow(g[i], n[i], ds[i], v -> acts[idx].run()),
@@ -708,6 +712,19 @@ abstract class Screens extends Base {
         LinearLayout.LayoutParams dsp = new LinearLayout.LayoutParams(WRAP, WRAP);
         dsp.topMargin = dp(16);
         body.addView(desc, dsp);
+        TextView updateTitle = tv("Видео обновления HerBrowser 2.0", 16, text);
+        updateTitle.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams vtp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        vtp.topMargin = dp(20);
+        body.addView(updateTitle, vtp);
+        VideoView updateVideo = new VideoView(this);
+        updateVideo.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.herbrowser_2_0_update));
+        updateVideo.setMediaController(new MediaController(this));
+        LinearLayout.LayoutParams vvp = new LinearLayout.LayoutParams(MATCH, dp(210));
+        vvp.topMargin = dp(8);
+        body.addView(updateVideo, vvp);
+        updateVideo.setOnPreparedListener(mp -> mp.setLooping(false));
+        updateVideo.setOnClickListener(v -> { if (!updateVideo.isPlaying()) updateVideo.start(); else updateVideo.pause(); });
         LinearLayout vr = new LinearLayout(this);
         vr.setGravity(Gravity.CENTER_VERTICAL);
         vr.setPadding(dp(16), dp(14), dp(16), dp(14));
@@ -928,9 +945,10 @@ abstract class Screens extends Base {
         for(EditText f:new EditText[]{site,user,pass}){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(MATCH,WRAP);lp.bottomMargin=dp(8);col.addView(f,lp);}
         modernDialog("🔒","Добавление нового пароля","Сохраните данные для быстрого входа",col,"Сохранить",()->{
             String s=site.getText().toString().trim(),pw=pass.getText().toString();
-            if(s.isEmpty()||pw.isEmpty())toast("Введите сайт и пароль");
-            else{store.add("passwords",new String[]{s,user.getText().toString().trim(),pw},500);toast("Пароль сохранён");}
-            done.run();
+            if(s.isEmpty()||pw.isEmpty()){toast("Введите сайт и пароль");return;}
+            Runnable save = () -> { store.add("passwords",new String[]{s,user.getText().toString().trim(),pw},500); toast("Пароль сохранён"); done.run(); };
+            if (pcActive()) { if (!pinSet()) setupPin(save); else askPin(save); }
+            else save.run();
         },"Отмена",null);
     }
 
@@ -1601,6 +1619,77 @@ abstract class Screens extends Base {
                 : "Teenager".equals(m) ? " (история и пароли защищены)" : "");
     }
 
+
+    void showSearchSettings() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(16), dp(8), dp(16), dp(24));
+        body.addView(tv("Поисковая система, которая будет открываться при вводе запроса.", 14, sub));
+        final RadioGroup rg = new RadioGroup(this);
+        String current = store.getStr("search_engine", "yandex");
+        RadioButton ya = new RadioButton(this); ya.setText("Яндекс"); ya.setTextColor(text);
+        RadioButton gg = new RadioButton(this); gg.setText("Google"); gg.setTextColor(text);
+        ya.setChecked(!"google".equals(current)); gg.setChecked("google".equals(current));
+        rg.addView(ya); rg.addView(gg); body.addView(rg);
+        body.addView(bigButton("Сохранить", () -> {
+            store.setStr("search_engine", gg.isChecked() ? "google" : "yandex");
+            toast("Поисковая система сохранена");
+        }));
+        screen("Поиск", body, true);
+    }
+
+    void showBrowserModes() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(16), dp(8), dp(16), dp(24));
+        final CheckBox traffic = new CheckBox(this);
+        traffic.setText("Экономия трафика"); traffic.setTextColor(text);
+        traffic.setChecked("1".equals(store.getStr("data_saver", "0")));
+        body.addView(traffic);
+        final CheckBox ads = new CheckBox(this);
+        ads.setText("Блокировка рекламы"); ads.setTextColor(text);
+        ads.setChecked("1".equals(store.getStr("adblock", "0")));
+        body.addView(ads);
+        final EditText allow = modernField("Сайт без блокировки (например example.com)", InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
+        allow.setText(store.getStr("ad_allow", ""));
+        body.addView(allow);
+        final CheckBox night = new CheckBox(this);
+        night.setText("Использовать тёмную тему"); night.setTextColor(text);
+        night.setChecked("1".equals(store.getStr("night_theme", "0")));
+        body.addView(night);
+        final CheckBox keyboard = new CheckBox(this);
+        keyboard.setText("Затемнение клавиатуры"); keyboard.setTextColor(text);
+        keyboard.setChecked("1".equals(store.getStr("night_keyboard", "0")));
+        body.addView(keyboard);
+        body.addView(tv("Температура цвета и затемнение", 14, sub));
+        final SeekBar warmth = new SeekBar(this); warmth.setMax(100);
+        warmth.setProgress(Integer.parseInt(store.getStr("night_warmth", "25")));
+        body.addView(warmth);
+        final SeekBar dim = new SeekBar(this); dim.setMax(80);
+        dim.setProgress(Integer.parseInt(store.getStr("night_dim", "20")));
+        body.addView(dim);
+        final EditText from = modernField("Включать с (ЧЧ:ММ)", InputType.TYPE_CLASS_DATETIME|InputType.TYPE_DATETIME_VARIATION_TIME);
+        final EditText to = modernField("Выключать в (ЧЧ:ММ)", InputType.TYPE_CLASS_DATETIME|InputType.TYPE_DATETIME_VARIATION_TIME);
+        from.setText(store.getStr("night_from", "21:00")); to.setText(store.getStr("night_to", "07:00"));
+        body.addView(from); body.addView(to);
+        body.addView(bigButton("Сохранить настройки", () -> {
+            store.setStr("data_saver", traffic.isChecked() ? "1" : "0");
+            store.setStr("adblock", ads.isChecked() ? "1" : "0");
+            store.setStr("ad_allow", allow.getText().toString().trim().toLowerCase(Locale.ROOT));
+            store.setStr("night_theme", night.isChecked() ? "1" : "0");
+            store.setStr("night_keyboard", keyboard.isChecked() ? "1" : "0");
+            store.setStr("night_warmth", String.valueOf(warmth.getProgress()));
+            store.setStr("night_dim", String.valueOf(dim.getProgress()));
+            store.setStr("night_from", from.getText().toString().trim());
+            store.setStr("night_to", to.getText().toString().trim());
+            applyTheme();
+            reloadMainUi();
+            toast("Режимы сохранены");
+        }));
+        body.addView(tv("Блокировка рекламы действует на распространённые рекламные домены. Добавьте домен в исключения, чтобы не блокировать его.", 12, sub));
+        screen("Режимы браузера", body, true);
+    }
+
     void showWeatherSettings() {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -2038,6 +2127,15 @@ abstract class Screens extends Base {
     }
 
     void startDownload(final String url, final String ua, final String cd, final String mime) {
+        if (pcActive()) {
+            Runnable proceed = () -> startDownloadApproved(url, ua, cd, mime);
+            if (!pinSet()) setupPin(proceed); else askPin(proceed);
+            return;
+        }
+        startDownloadApproved(url, ua, cd, mime);
+    }
+
+    void startDownloadApproved(final String url, final String ua, final String cd, final String mime) {
         if (!url.startsWith("http")) {
             toast("Этот тип загрузки не поддерживается");
             return;
