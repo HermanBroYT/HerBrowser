@@ -10,7 +10,7 @@ android {
         applicationId "com.herbrowser.app"
         minSdk 21
         targetSdk 34
-        versionCode 17
+        versionCode 18
         versionName "1.8.3"
         buildConfigField "String", "GH_REPO", "\"${System.getenv('GITHUB_REPOSITORY') ?: ''}\""
     }
@@ -63,5 +63,4 @@ android {
 
 dependencies {
     implementation 'com.google.zxing:core:3.5.3'
-    implementation 'com.google.mlkit:translate:17.0.3'
 }
