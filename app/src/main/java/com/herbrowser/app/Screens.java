@@ -143,7 +143,7 @@ abstract class Screens extends Base {
         body.addView(t0);
         LinearLayout chips = new LinearLayout(this);
         final String[] vals = {"light", "dark", "system"};
-        String[] labs = {"Светлая", "Тёмная", "Как в системе"};
+        String[] labs = {"Светлая", "Тёмная", "Системная"};
         String mode = store.getStr("theme", "light");
         boolean customBg = customColor("c_bg") != null;
         for (int i = 0; i < 3; i++) {
@@ -523,9 +523,9 @@ abstract class Screens extends Base {
     }
 
 
-    /** Галерея новых экранов HerBrowser 1.8.1: изображения также входят в APK. */
+    /** Галерея актуальных экранов HerBrowser 1.8.4. */
     void addHerBrowser18Gallery(LinearLayout body) {
-        TextView heading = tv("Новый дизайн HerBrowser 1.8.1", 18, text);
+        TextView heading = tv("Обновлённые экраны HerBrowser 1.8.4", 18, text);
         heading.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(MATCH, WRAP);
         hp.topMargin = dp(26);
@@ -536,14 +536,11 @@ abstract class Screens extends Base {
         body.addView(caption, cp);
 
         final int[] ids = {
-                R.drawable.update_wallpaper, R.drawable.update_parental_pin,
-                R.drawable.update_qr, R.drawable.update_clear_history,
-                R.drawable.update_add_link, R.drawable.update_add_password,
-                R.drawable.update_close_tabs
+                R.drawable.update_wallpaper, R.drawable.update_add_link,
+                R.drawable.update_clear_history, R.drawable.update_close_tabs
         };
         final String[] labels = {
-                "Обои", "ПИН-код", "QR-код", "История",
-                "Добавить ссылку", "Новый пароль", "Закрыть вкладки"
+                "Обои", "Добавить ссылку", "Очистить историю", "Закрыть вкладки"
         };
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         hsv.setHorizontalScrollBarEnabled(false);

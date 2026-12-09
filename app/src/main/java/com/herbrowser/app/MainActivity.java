@@ -152,8 +152,8 @@ public class MainActivity extends Screens {
         restoreTabs();
         handleIntent(getIntent());
         checkSaver(false);
-        if (!"1".equals(store.getStr("intro_seen", "0"))) {
-            store.setStr("intro_seen", "1");
+        if (!"1".equals(store.getStr("intro_seen_1_8_4", "0"))) {
+            store.setStr("intro_seen_1_8_4", "1");
             welcomePending = true;
             mainRoot.setVisibility(View.INVISIBLE);
             showIntroVideo();
@@ -165,14 +165,16 @@ public class MainActivity extends Screens {
     }
 
 
-    /** Короткая заставка HerBrowser показывается только при первом запуске после установки. */
+    /** Заставка HerBrowser 1.8.4. Ошибка воспроизведения не блокирует запуск браузера. */
     void showIntroVideo() {
         final Dialog intro = new Dialog(this);
         intro.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.BLACK);
         final VideoView video = new VideoView(this);
         frame.addView(video, new FrameLayout.LayoutParams(MATCH, MATCH));
+
         TextView skip = tv("Пропустить", 14, Color.WHITE);
         skip.setGravity(Gravity.CENTER);
         skip.setPadding(dp(16), dp(10), dp(16), dp(10));
@@ -181,6 +183,7 @@ public class MainActivity extends Screens {
                 Gravity.RIGHT | Gravity.BOTTOM);
         sp.setMargins(0, 0, dp(18), dp(22));
         frame.addView(skip, sp);
+
         intro.setContentView(frame);
         intro.setCancelable(false);
         Window win = intro.getWindow();
@@ -190,23 +193,57 @@ public class MainActivity extends Screens {
             win.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                     WindowManager.LayoutParams.FLAG_FULLSCREEN);
         }
+
         final boolean[] finished = {false};
         Runnable done = () -> {
             if (finished[0]) return;
             finished[0] = true;
-            try { intro.dismiss(); } catch (Exception ignored) { }
-            if (!isFinishing() && !welcomeFile().exists()) showWelcome();
+            try {
+                video.stopPlayback();
+            } catch (Exception ignored) { }
+            try {
+                if (intro.isShowing()) intro.dismiss();
+            } catch (Exception ignored) { }
+            if (!isFinishing() && !isDestroyed() && !welcomeFile().exists()) {
+                showWelcome();
+            } else if (!isFinishing() && !isDestroyed() && welcomeFile().exists()) {
+                welcomePending = false;
+                mainRoot.setVisibility(View.VISIBLE);
+                mainRoot.setAlpha(1f);
+            }
         };
+
         skip.setOnClickListener(v -> done.run());
-        video.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.herbrowser_intro));
+        video.setOnPreparedListener(mp -> {
+            if (finished[0] || isFinishing() || isDestroyed()) {
+                done.run();
+                return;
+            }
+            try {
+                mp.setLooping(false);
+                video.start();
+            } catch (Exception e) {
+                done.run();
+            }
+        });
         video.setOnCompletionListener(mp -> done.run());
         video.setOnErrorListener((mp, what, extra) -> {
             done.run();
             return true;
         });
-        intro.show();
-        if (win != null) win.setLayout(MATCH, MATCH);
-        video.start();
+
+        try {
+            intro.show();
+            if (win != null) {
+                win.setLayout(MATCH, MATCH);
+                win.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                        WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            }
+            video.setVideoURI(Uri.parse("android.resource://" + getPackageName()
+                    + "/" + R.raw.herbrowser_intro));
+        } catch (Exception e) {
+            done.run();
+        }
     }
 
     @Override
@@ -389,33 +426,41 @@ public class MainActivity extends Screens {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.setPadding(dp(24), dp(28), dp(24), dp(24));
-        c.setBackground(box(dark ? 0xFF211E33 : 0xFFF5EEFF, 28));
+        GradientDrawable welcomeBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF120329, 0xFF3D087D, 0xFF19043F});
+        welcomeBg.setCornerRadius(dp(30));
+        welcomeBg.setStroke(dp(1), 0xFF8E24FF);
+        c.setBackground(welcomeBg);
 
-        final TextView ic = tv("\u2661", 44, brand);
+        final TextView ic = tv("\uD83C\uDF10", 48, Color.WHITE);
         ic.setGravity(Gravity.CENTER);
-        ic.setBackground(box(dark ? 0xFF3A3560 : 0xFFE6D6FF, 28));
+        GradientDrawable logoBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFFB32CFF, 0xFF4A00C8});
+        logoBg.setCornerRadius(dp(28));
+        logoBg.setStroke(dp(1), 0xFFFF8AFF);
+        ic.setBackground(logoBg);
         c.addView(ic, new LinearLayout.LayoutParams(dp(104), dp(104)));
 
-        TextView t1 = tv("Добро пожаловать!", 24, text);
+        TextView t1 = tv("Добро пожаловать!", 24, Color.WHITE);
         t1.setTypeface(null, Typeface.BOLD);
         t1.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(WRAP, WRAP);
         p1.topMargin = dp(20);
         c.addView(t1, p1);
 
-        TextView t2 = tv("HerБраузер", 20, brand);
+        TextView t2 = tv("HerBrowser", 25, 0xFFE8B7FF);
         t2.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(WRAP, WRAP);
         p2.topMargin = dp(10);
         c.addView(t2, p2);
 
-        TextView t3 = tv("Добро пожаловать в наше приложение HerБраузер! Это браузер, созданный для твоего удобства. Желаем приятного и комфортного пользования!", 16, sub);
+        TextView t3 = tv("Добро пожаловать в HerBrowser! Браузер для комфортной работы, поиска и просмотра любимых сайтов.", 16, 0xFFE6D5FF);
         t3.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(WRAP, WRAP);
         p3.topMargin = dp(14);
         c.addView(t3, p3);
 
-        TextView t4 = tv("Приятного просмотра! \uD83D\uDC9C", 16, brand);
+        TextView t4 = tv("♡  Приятного просмотра!  ♥", 16, 0xFFE9A7FF);
         LinearLayout.LayoutParams p4 = new LinearLayout.LayoutParams(WRAP, WRAP);
         p4.topMargin = dp(14);
         c.addView(t4, p4);
@@ -424,7 +469,7 @@ public class MainActivity extends Screens {
         btn.setTypeface(null, Typeface.BOLD);
         btn.setGravity(Gravity.CENTER);
         GradientDrawable bgBtn = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xFFFF5FA8, brand});
+                new int[]{0xFFE52DFF, 0xFF7100FF, 0xFF4A00D0});
         bgBtn.setCornerRadius(dp(26));
         btn.setBackground(bgBtn);
         rip(btn, 26);
@@ -458,6 +503,11 @@ public class MainActivity extends Screens {
         btn.setAlpha(0f);
         btn.setEnabled(false);
         dlg.show();
+        ObjectAnimator orbit = ObjectAnimator.ofFloat(ic, "rotation", -8f, 8f);
+        orbit.setDuration(2400);
+        orbit.setRepeatMode(ValueAnimator.REVERSE);
+        orbit.setRepeatCount(ValueAnimator.INFINITE);
+        orbit.start();
         ic.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(ms(500))
                 .setInterpolator(new OvershootInterpolator(1.6f))
                 .withEndAction(() -> ic.animate().translationY(0f).setStartDelay(300).setDuration(ms(550))
@@ -501,16 +551,18 @@ public class MainActivity extends Screens {
         d.setCancelable(false);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(bg);
+        GradientDrawable permissionsBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF100221, 0xFF30056A, 0xFF160333});
+        root.setBackground(permissionsBg);
         root.setFitsSystemWindows(true);
 
         LinearLayout tb = new LinearLayout(this);
         tb.setGravity(Gravity.CENTER_VERTICAL);
         tb.setPadding(dp(20), dp(10), dp(12), dp(6));
-        TextView title = tv("Разрешения", 22, text);
+        TextView title = tv("Разрешения", 26, Color.WHITE);
         title.setTypeface(null, Typeface.BOLD);
         tb.addView(title, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        TextView skip = tv("Пропустить", 15, accent);
+        TextView skip = tv("Пропустить", 15, 0xFFE7A4FF);
         skip.setPadding(dp(14), dp(10), dp(14), dp(10));
         press(skip);
         skip.setOnClickListener(v -> {
@@ -521,7 +573,7 @@ public class MainActivity extends Screens {
         tb.addView(skip);
         root.addView(tb, new LinearLayout.LayoutParams(MATCH, WRAP));
 
-        TextView intro = tv("Чтобы сайты и мессенджеры работали полностью, разрешите доступ. Это можно сделать позже.", 14, sub);
+        TextView intro = tv("Чтобы сайты и функции браузера работали полноценно, выберите нужные разрешения. Это можно сделать и позже.", 14, 0xFFDCC8F8);
         intro.setPadding(dp(20), 0, dp(20), dp(10));
         root.addView(intro);
 
@@ -539,7 +591,10 @@ public class MainActivity extends Screens {
         final TextView next = tv("Продолжить", 17, Color.WHITE);
         next.setTypeface(null, Typeface.BOLD);
         next.setGravity(Gravity.CENTER);
-        next.setBackground(box(brand, 26));
+        GradientDrawable nextBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xFFE52DFF, 0xFF9A12FF, 0xFF6500E8});
+        nextBg.setCornerRadius(dp(28));
+        next.setBackground(nextBg);
         rip(next, 26);
         press(next);
         next.setOnClickListener(v -> {
@@ -558,15 +613,22 @@ public class MainActivity extends Screens {
                 LinearLayout row = new LinearLayout(this);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(dp(12), dp(12), dp(12), dp(12));
-                row.setBackground(box(card, 18));
+                GradientDrawable permissionCard = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                        new int[]{0xAA6A19B5, 0xAA25104B});
+                permissionCard.setCornerRadius(dp(22));
+                permissionCard.setStroke(dp(1), 0x665F20A8);
+                row.setBackground(permissionCard);
                 TextView ic = tv(g[i], 22, accent);
                 ic.setGravity(Gravity.CENTER);
-                ic.setBackground(box(soft, 14));
+                GradientDrawable permissionIconBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                        new int[]{0xFF9D35F5, 0xFF4B0DA0});
+                permissionIconBg.setCornerRadius(dp(16));
+                ic.setBackground(permissionIconBg);
                 row.addView(ic, new LinearLayout.LayoutParams(dp(48), dp(48)));
                 LinearLayout tx = new LinearLayout(this);
                 tx.setOrientation(LinearLayout.VERTICAL);
-                tx.addView(tv(n[i], 17, text));
-                tx.addView(tv(ds[i], 13, sub));
+                tx.addView(tv(n[i], 17, Color.WHITE));
+                tx.addView(tv(ds[i], 13, 0xFFDCC8F8));
                 LinearLayout.LayoutParams txp = new LinearLayout.LayoutParams(0, WRAP, 1f);
                 txp.leftMargin = dp(14);
                 row.addView(tx, txp);
@@ -575,7 +637,10 @@ public class MainActivity extends Screens {
                 } else {
                     TextView btn = tv("Разрешить", 13, Color.WHITE);
                     btn.setTypeface(null, Typeface.BOLD);
-                    btn.setBackground(box(brand, 16));
+                    GradientDrawable allowBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                            new int[]{0xFFD52BFF, 0xFF7800E8});
+                    allowBg.setCornerRadius(dp(18));
+                    btn.setBackground(allowBg);
                     btn.setPadding(dp(14), dp(8), dp(14), dp(8));
                     rip(btn, 16);
                     press(btn);
@@ -608,8 +673,8 @@ public class MainActivity extends Screens {
         d.setContentView(root);
         d.show();
         root.setAlpha(0f);
-        root.setTranslationX(dp(40));
-        root.animate().alpha(1f).translationX(0f).setDuration(ms(300))
+        root.setTranslationY(dp(24));
+        root.animate().alpha(1f).translationY(0f).setDuration(ms(420))
                 .setInterpolator(new DecelerateInterpolator()).start();
     }
 
@@ -2604,17 +2669,16 @@ public class MainActivity extends Screens {
         c.addView(line, lp);
 
         String[] glyphs = {"\uD83D\uDD16", "\u2B07", "\uD83D\uDCF7", "\uD83D\uDD52",
-                "\uD83D\uDD11", "\u270D", "\uFF0B", "\u2699"};
+                "\uD83D\uDD11", "\uFF0B", "\u2699"};
         String[] names = {"Закладки", "Загрузки", "Сканировать QR-код", "История", "Пароли",
-                "Редактор", "Добавить страницу в закладки", "Настройки"};
+                "Добавить страницу в закладки", "Настройки"};
         String[] descs = {"Сохранённые страницы", "Файлы и изображения",
                 "Переход на страницу или в приложение", "Посещённые страницы", "Сохранённые пароли",
-                "Редактирование текста и подсказки орфографии Android",
                 "Сохранить текущую страницу", "Оформление, безопасность, погода"};
         final Runnable[] acts = {
                 () -> showListScreen(0), () -> showListScreen(2),
                 () -> showQrScanner(), () -> showListScreen(1), () -> showListScreen(3),
-                () -> showEditorScreen(), () -> toggleBookmark(), () -> showSettings(true)};
+                () -> toggleBookmark(), () -> showSettings(true)};
         ScrollView sv = new ScrollView(this);
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);

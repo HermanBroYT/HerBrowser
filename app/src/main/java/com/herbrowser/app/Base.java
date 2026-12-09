@@ -58,7 +58,7 @@ import java.util.Locale;
 
 abstract class Base extends Activity {
 
-    static final String VERSION = "1.8.3";
+    static final String VERSION = "1.8.4";
     static final int PINK = 0xFFE0409A;
     static final int VIOLET = 0xFF8B3FE8;
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -196,7 +196,7 @@ abstract class Base extends Activity {
     }
 
 
-    /** Единый фиолетовый стиль новых диалогов HerBrowser 1.8.1. */
+    /** Единый фиолетовый стиль диалогов HerBrowser. */
     GradientDrawable modernPanel() {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xFF6500B9, 0xFF43008F, 0xFF6500B9});
