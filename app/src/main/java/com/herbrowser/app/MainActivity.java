@@ -1316,6 +1316,9 @@ public class MainActivity extends Screens {
         s.setDisplayZoomControls(false);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
+        s.setTextZoom(100);
+        s.setDefaultFontSize(16);
+        s.setDefaultFixedFontSize(13);
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         if (t.priv) s.setCacheMode(WebSettings.LOAD_NO_CACHE);
@@ -1389,6 +1392,16 @@ public class MainActivity extends Screens {
                 if (t == cur) {
                     updateNav();
                     updateShield();
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request != null && request.isForMainFrame()) {
+                    String failingUrl = request.getUrl() == null ? t.lastUrl : request.getUrl().toString();
+                    int code = error == null ? ERROR_UNKNOWN : error.getErrorCode();
+                    v.stopLoading();
+                    showError(t, failingUrl);
                 }
             }
 
@@ -1790,6 +1803,8 @@ public class MainActivity extends Screens {
         s.setUserAgentString(cur.desktop ? DESKTOP_UA : null);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
+        s.setTextZoom(100);
+        cur.web.setInitialScale(0);
         cur.web.reload();
         toast(cur.desktop ? "Версия для ПК включена" : "Мобильная версия включена");
     }
@@ -2589,19 +2604,17 @@ public class MainActivity extends Screens {
         c.addView(line, lp);
 
         String[] glyphs = {"\uD83D\uDD16", "\u2B07", "\uD83D\uDCF7", "\uD83D\uDD52",
-                "\uD83D\uDD11", "\u270D", "\uD83C\uDF10", "\uFF0B", "\u2699"};
+                "\uD83D\uDD11", "\u270D", "\uFF0B", "\u2699"};
         String[] names = {"Закладки", "Загрузки", "Сканировать QR-код", "История", "Пароли",
-                "Редактор", "Переводчик", "Добавить страницу в закладки", "Настройки"};
+                "Редактор", "Добавить страницу в закладки", "Настройки"};
         String[] descs = {"Сохранённые страницы", "Файлы и изображения",
                 "Переход на страницу или в приложение", "Посещённые страницы", "Сохранённые пароли",
                 "Редактирование текста и подсказки орфографии Android",
-                "Перевод текста между поддерживаемыми языками",
                 "Сохранить текущую страницу", "Оформление, безопасность, погода"};
         final Runnable[] acts = {
                 () -> showListScreen(0), () -> showListScreen(2),
                 () -> showQrScanner(), () -> showListScreen(1), () -> showListScreen(3),
-                () -> showEditorScreen(), () -> showTranslatorScreen(),
-                () -> toggleBookmark(), () -> showSettings(true)};
+                () -> showEditorScreen(), () -> toggleBookmark(), () -> showSettings(true)};
         ScrollView sv = new ScrollView(this);
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);

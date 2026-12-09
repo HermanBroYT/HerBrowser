@@ -3,11 +3,6 @@ package com.herbrowser.app;
 import android.widget.Spinner;
 import android.widget.ArrayAdapter;
 import android.text.InputType;
-import com.google.mlkit.nl.translate.TranslateLanguage;
-import com.google.mlkit.nl.translate.Translator;
-import com.google.mlkit.nl.translate.TranslatorOptions;
-import com.google.mlkit.nl.translate.Translation;
-import com.google.mlkit.common.model.DownloadConditions;
 
 import android.widget.CheckBox;
 import android.widget.RadioButton;
@@ -607,184 +602,88 @@ abstract class Screens extends Base {
     void showEditorScreen() {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(12), dp(16), dp(20));
-        TextView heading = tv("Редактор текста", 21, text);
-        heading.setTypeface(null, Typeface.BOLD);
-        body.addView(heading);
-        TextView note = tv("Введите текст. Подсказки орфографии и автокоррекция зависят от установленной клавиатуры Android.",
-                13, sub);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(MATCH, WRAP);
-        np.topMargin = dp(6);
-        body.addView(note, np);
+        body.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView mark = tv("✎", 27, accent);
+        mark.setGravity(Gravity.CENTER);
+        header.addView(mark, new LinearLayout.LayoutParams(dp(42), dp(48)));
+        TextView title = tv("Редактор", 22, text);
+        title.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams titleP = new LinearLayout.LayoutParams(0, WRAP, 1f);
+        titleP.leftMargin = dp(8);
+        header.addView(title, titleP);
+        TextView undo = tv("↶", 30, accent);
+        undo.setGravity(Gravity.CENTER);
+        undo.setOnClickListener(v -> toast("Используйте отмену на клавиатуре Android"));
+        header.addView(undo, new LinearLayout.LayoutParams(dp(42), dp(48)));
+        TextView redo = tv("↷", 30, accent);
+        redo.setGravity(Gravity.CENTER);
+        redo.setOnClickListener(v -> toast("Используйте повтор на клавиатуре Android"));
+        header.addView(redo, new LinearLayout.LayoutParams(dp(42), dp(48)));
+        body.addView(header);
+        View line = new View(this);
+        line.setBackgroundColor(light);
+        body.addView(line, new LinearLayout.LayoutParams(MATCH, dp(1)));
+
+        TextView hint = tv("✎   Напишите текст или вставьте из буфера", 15, accent);
+        hint.setGravity(Gravity.CENTER_VERTICAL);
+        hint.setPadding(dp(16), dp(14), dp(16), dp(14));
+        hint.setBackground(box(card, 22));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        hp.topMargin = dp(14);
+        body.addView(hint, hp);
 
         EditText editor = new EditText(this);
-        editor.setHint("Введите или вставьте текст...");
+        editor.setHint("Начните писать здесь...");
         editor.setTextColor(text);
         editor.setHintTextColor(sub);
+        editor.setTextSize(17);
         editor.setGravity(Gravity.TOP | Gravity.START);
-        editor.setMinLines(8);
         editor.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
-        editor.setPadding(dp(14), dp(14), dp(14), dp(14));
-        editor.setBackground(box(card, 18));
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(MATCH, dp(220));
-        ep.topMargin = dp(12);
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+                | InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE);
+        editor.setPadding(dp(16), dp(16), dp(16), dp(16));
+        GradientDrawable editBg = new GradientDrawable();
+        editBg.setColor(dark ? 0xFF10091B : Color.WHITE);
+        editBg.setCornerRadius(dp(24));
+        editBg.setStroke(dp(1), accent);
+        editor.setBackground(editBg);
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(MATCH, 0, 1f);
+        ep.topMargin = dp(14);
+        ep.bottomMargin = dp(12);
         body.addView(editor, ep);
 
-        TextView copyButton = tv("Скопировать текст", 15, Color.WHITE);
-        copyButton.setGravity(Gravity.CENTER);
-        copyButton.setTypeface(null, Typeface.BOLD);
-        copyButton.setPadding(dp(14), dp(14), dp(14), dp(14));
-        copyButton.setBackground(box(brand, 18));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        cp.topMargin = dp(12);
-        body.addView(copyButton, cp);
-        copyButton.setOnClickListener(v -> {
-            String value = editor.getText().toString();
-            if (value.trim().isEmpty()) { toast("Сначала введите текст"); return; }
-            copy(value); toast("Текст скопирован");
-        });
-
-        TextView shareButton = tv("Поделиться текстом", 15, accent);
-        shareButton.setGravity(Gravity.CENTER);
-        shareButton.setPadding(dp(12), dp(12), dp(12), dp(12));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        sp.topMargin = dp(6);
-        body.addView(shareButton, sp);
-        shareButton.setOnClickListener(v -> {
-            String value = editor.getText().toString().trim();
-            if (value.isEmpty()) { toast("Сначала введите текст"); return; }
-            Intent send = new Intent(Intent.ACTION_SEND);
-            send.setType("text/plain");
-            send.putExtra(Intent.EXTRA_TEXT, value);
-            startActivity(Intent.createChooser(send, "Поделиться текстом"));
-        });
-
-        TextView clearButton = tv("Очистить", 14, sub);
-        clearButton.setGravity(Gravity.CENTER);
-        clearButton.setPadding(dp(12), dp(10), dp(12), dp(10));
-        body.addView(clearButton);
-        clearButton.setOnClickListener(v -> editor.setText(""));
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER);
+        actions.setWeightSum(3f);
+        String[] labels = {"Исправить", "Переписать", "Перевести"};
+        String[] icons = {"▤", "✧", "文"};
+        for (int i = 0; i < labels.length; i++) {
+            final int action = i;
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            TextView ico = tv(icons[i], 23, accent);
+            TextView lab = tv(labels[i], 12, text);
+            lab.setTypeface(null, Typeface.BOLD);
+            item.addView(ico);
+            item.addView(lab);
+            item.setPadding(dp(4), dp(8), dp(4), dp(8));
+            rip(item, 12);
+            item.setOnClickListener(v -> {
+                String value = editor.getText().toString().trim();
+                if (value.isEmpty()) { toast("Сначала напишите или вставьте текст"); return; }
+                if (action == 0) toast("Автоисправление зависит от клавиатуры Android. Проверьте подчёркнутые слова.");
+                else if (action == 1) toast("Для ИИ-переписывания нужно подключить сервер HerBrowser AI.");
+                else toast("Выберите текст и используйте перевод в меню Android либо откройте сайт-переводчик.");
+            });
+            actions.addView(item, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        }
+        body.addView(actions);
         screen("Редактор", body, true);
-    }
-
-    // ---------------------------------------------------------------- Переводчик (Google ML Kit)
-    void showTranslatorScreen() {
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(12), dp(16), dp(20));
-        TextView heading = tv("Переводчик", 21, text);
-        heading.setTypeface(null, Typeface.BOLD);
-        body.addView(heading);
-
-        String[] languageNames = {"Русский", "Английский", "Немецкий", "Французский",
-                "Испанский", "Итальянский", "Португальский", "Турецкий",
-                "Украинский", "Японский", "Китайский"};
-        String[] languageCodes = {TranslateLanguage.RUSSIAN, TranslateLanguage.ENGLISH,
-                TranslateLanguage.GERMAN, TranslateLanguage.FRENCH, TranslateLanguage.SPANISH,
-                TranslateLanguage.ITALIAN, TranslateLanguage.PORTUGUESE, TranslateLanguage.TURKISH,
-                TranslateLanguage.UKRAINIAN, TranslateLanguage.JAPANESE, TranslateLanguage.CHINESE};
-
-        body.addView(tv("С какого языка", 13, sub));
-        Spinner fromSpinner = new Spinner(this);
-        Spinner toSpinner = new Spinner(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, languageNames);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        fromSpinner.setAdapter(adapter);
-        toSpinner.setAdapter(adapter);
-        fromSpinner.setSelection(0);
-        toSpinner.setSelection(1);
-        body.addView(fromSpinner);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        tlp.topMargin = dp(8);
-        body.addView(tv("На какой язык", 13, sub), tlp);
-        body.addView(toSpinner);
-
-        EditText input = new EditText(this);
-        input.setHint("Введите текст для перевода...");
-        input.setTextColor(text);
-        input.setHintTextColor(sub);
-        input.setGravity(Gravity.TOP | Gravity.START);
-        input.setMinLines(4);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setPadding(dp(14), dp(12), dp(14), dp(12));
-        input.setBackground(box(card, 16));
-        LinearLayout.LayoutParams inp = new LinearLayout.LayoutParams(MATCH, dp(130));
-        inp.topMargin = dp(12);
-        body.addView(input, inp);
-
-        TextView translateButton = tv("Перевести", 15, Color.WHITE);
-        translateButton.setTypeface(null, Typeface.BOLD);
-        translateButton.setGravity(Gravity.CENTER);
-        translateButton.setPadding(dp(12), dp(14), dp(12), dp(14));
-        translateButton.setBackground(box(brand, 18));
-        LinearLayout.LayoutParams tbp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        tbp.topMargin = dp(10);
-        body.addView(translateButton, tbp);
-
-        TextView output = tv("Здесь появится перевод", 15, text);
-        output.setPadding(dp(14), dp(14), dp(14), dp(14));
-        output.setBackground(box(card, 16));
-        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(MATCH, WRAP);
-        op.topMargin = dp(12);
-        body.addView(output, op);
-
-        TextView copyTranslation = tv("Скопировать перевод", 14, accent);
-        copyTranslation.setGravity(Gravity.CENTER);
-        copyTranslation.setPadding(dp(10), dp(12), dp(10), dp(12));
-        body.addView(copyTranslation);
-        copyTranslation.setOnClickListener(v -> {
-            String value = output.getText().toString();
-            if (value.equals("Здесь появится перевод") || value.startsWith("Подготовка")
-                    || value.startsWith("Перевод не выполнен")) {
-                toast("Сначала выполните перевод"); return;
-            }
-            copy(value); toast("Перевод скопирован");
-        });
-
-        final Translator[] active = new Translator[1];
-        translateButton.setOnClickListener(v -> {
-            String value = input.getText().toString().trim();
-            if (value.isEmpty()) { toast("Введите текст для перевода"); return; }
-            int from = fromSpinner.getSelectedItemPosition();
-            int to = toSpinner.getSelectedItemPosition();
-            if (from == to) { toast("Выберите разные языки"); return; }
-            if (active[0] != null) { active[0].close(); active[0] = null; }
-            TranslatorOptions options = new TranslatorOptions.Builder()
-                    .setSourceLanguage(languageCodes[from])
-                    .setTargetLanguage(languageCodes[to]).build();
-            Translator translator = Translation.getClient(options);
-            active[0] = translator;
-            translateButton.setEnabled(false);
-            translateButton.setText("Загрузка модели...");
-            output.setText("Подготовка перевода. При первом запуске нужна загрузка языковой модели.");
-            DownloadConditions conditions = new DownloadConditions.Builder().build();
-            translator.downloadModelIfNeeded(conditions)
-                    .addOnSuccessListener(unused -> translator.translate(value)
-                            .addOnSuccessListener(translated -> {
-                                output.setText(translated);
-                                translateButton.setText("Перевести");
-                                translateButton.setEnabled(true);
-                                translator.close();
-                                if (active[0] == translator) active[0] = null;
-                            })
-                            .addOnFailureListener(error -> {
-                                output.setText("Перевод не выполнен. Проверьте текст и повторите.");
-                                translateButton.setText("Повторить перевод");
-                                translateButton.setEnabled(true);
-                                translator.close();
-                                if (active[0] == translator) active[0] = null;
-                            }))
-                    .addOnFailureListener(error -> {
-                        output.setText("Не удалось загрузить языковую модель. Проверьте интернет.");
-                        translateButton.setText("Повторить перевод");
-                        translateButton.setEnabled(true);
-                        translator.close();
-                        if (active[0] == translator) active[0] = null;
-                    });
-        });
-        screen("Переводчик", body, true);
+        editor.requestFocus();
     }
 
     void showAboutScreen() {
@@ -2016,7 +1915,7 @@ abstract class Screens extends Base {
                     TextView t = tv("Доступна новая версия: " + fTag.replaceAll("^[vV]", ""), 16, text);
                     t.setTypeface(null, Typeface.BOLD);
                     holder.addView(t);
-                    holder.addView(bigButton("Обновить браузер", () -> startUpdate(fUrl)));
+                    holder.addView(bigButton("Обновить приложение", () -> startUpdate(fUrl)));
                 } else {
                     holder.addView(tv("\u2705 У вас последняя версия", 14, accent));
                 }
