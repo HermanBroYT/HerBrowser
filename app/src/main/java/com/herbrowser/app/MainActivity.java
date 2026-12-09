@@ -1804,7 +1804,6 @@ public class MainActivity extends Screens {
         else updateNav();
     }
 
-    @Override
     void chooseSearchEngine() {
         String current = store.getStr("search_engine", "yandex");
         builder().setTitle("Поисковая система")
