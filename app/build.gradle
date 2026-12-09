@@ -10,8 +10,8 @@ android {
         applicationId "com.herbrowser.app"
         minSdk 21
         targetSdk 34
-        versionCode 19
-        versionName "1.8.4"
+        versionCode 20
+        versionName "2.0"
         buildConfigField "String", "GH_REPO", "\"${System.getenv('GITHUB_REPOSITORY') ?: ''}\""
     }
 
@@ -56,7 +56,7 @@ android {
 
     applicationVariants.all { variant ->
         variant.outputs.all {
-            outputFileName = "HerBrowser-1.8.4.apk"
+            outputFileName = "HerBrowser-2.0.apk"
         }
     }
 }
