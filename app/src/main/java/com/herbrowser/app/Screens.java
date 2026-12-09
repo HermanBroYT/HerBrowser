@@ -92,17 +92,16 @@ abstract class Screens extends Base {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(4), dp(16), dp(16));
-        String[] g = {"🎨", "💾", "🔔", "🔋", "⛅", "🔍", "🌙", "🔒", "ℹ"};
+        String[] g = {"🎨", "💾", "🔔", "🔋", "⛅", "🔍", "🌙", "🔒"};
         String[] n = {"Оформление", "Память", "Уведомления сайтов", "Экономия аккумулятора",
-                "Погода", "Поиск", "Ночной режим и реклама", "Безопасность", "О приложении"};
+                "Погода", "Поиск", "Ночной режим и реклама", "Безопасность"};
         String[] ds = {"Тема и свои цвета", "Кэш и сохранённые данные", "Сайты и мессенджеры",
                 "Включать при низком заряде", "Погода на главном экране",
                 "Яндекс или Google по умолчанию", "Экономия трафика, блокировка рекламы, ночной режим",
-                "Родительский контроль, защита, установки", "Версия и сведения"};
+                "Родительский контроль, защита, установки"};
         final Runnable[] acts = {() -> showThemeScreen(true), () -> showMemoryScreen(),
                 () -> showNotifScreen(), () -> showSaverScreen(), () -> showWeatherSettings(),
-                () -> showSearchSettings(), () -> showBrowserModes(), () -> showSecurityScreen(),
-                () -> showAboutScreen()};
+                () -> showSearchSettings(), () -> showBrowserModes(), () -> showSecurityScreen()};
         for (int i = 0; i < n.length; i++) {
             final int idx = i;
             body.addView(menuRow(g[i], n[i], ds[i], v -> acts[idx].run()),
@@ -712,19 +711,6 @@ abstract class Screens extends Base {
         LinearLayout.LayoutParams dsp = new LinearLayout.LayoutParams(WRAP, WRAP);
         dsp.topMargin = dp(16);
         body.addView(desc, dsp);
-        TextView updateTitle = tv("Видео обновления HerBrowser 2.0", 16, text);
-        updateTitle.setTypeface(null, Typeface.BOLD);
-        LinearLayout.LayoutParams vtp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        vtp.topMargin = dp(20);
-        body.addView(updateTitle, vtp);
-        VideoView updateVideo = new VideoView(this);
-        updateVideo.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.herbrowser_2_0_update));
-        updateVideo.setMediaController(new MediaController(this));
-        LinearLayout.LayoutParams vvp = new LinearLayout.LayoutParams(MATCH, dp(210));
-        vvp.topMargin = dp(8);
-        body.addView(updateVideo, vvp);
-        updateVideo.setOnPreparedListener(mp -> mp.setLooping(false));
-        updateVideo.setOnClickListener(v -> { if (!updateVideo.isPlaying()) updateVideo.start(); else updateVideo.pause(); });
         LinearLayout vr = new LinearLayout(this);
         vr.setGravity(Gravity.CENTER_VERTICAL);
         vr.setPadding(dp(16), dp(14), dp(16), dp(14));
