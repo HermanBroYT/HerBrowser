@@ -5,6 +5,8 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.app.Dialog;
+import android.app.DownloadManager;
+import android.database.Cursor;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -1026,7 +1028,6 @@ public class MainActivity extends Screens {
 
         content = new FrameLayout(this);
         root.addView(content, new LinearLayout.LayoutParams(MATCH, 0, 1f));
-        root.addView(buildQuickToggles(), new LinearLayout.LayoutParams(MATCH, WRAP));
         root.addView(buildBottomBar(), new LinearLayout.LayoutParams(MATCH, WRAP));
 
         buildHome();
@@ -2757,13 +2758,13 @@ public class MainActivity extends Screens {
         dpLine.bottomMargin = dp(10);
         panel.addView(divider, dpLine);
 
-        final String[] glyphs = {"▣", "↓", "▦", "◷", "⚿", "+", "⚙"};
-        final String[] names = {"Закладки", "Загрузки", "QR-код", "История", "Пароли", "Добавить закладку", "Настройки"};
-        final String[] desc = {"Сохранённые страницы", "Файлы и изображения", "Сканировать код", "Посещённые страницы", "Сохранённые пароли", "Текущая страница", "Оформление и безопасность"};
+        final String[] glyphs = {"▣", "↓", "▦", "◷", "⚿", "+", "⚙", "ⓘ"};
+        final String[] names = {"Закладки", "Загрузки", "QR-код", "История", "Пароли", "Добавить закладку", "Настройки", "О приложении"};
+        final String[] desc = {"Сохранённые страницы", "Файлы и изображения", "Сканировать код", "Посещённые страницы", "Сохранённые пароли", "Текущая страница", "Оформление и безопасность", "Версия и обновления"};
         final Runnable[] actions = {
                 () -> showListScreen(0), () -> showListScreen(2), () -> showQrScanner(),
                 () -> showListScreen(1), () -> showListScreen(3), () -> toggleBookmark(),
-                () -> showSettings(true)
+                () -> showSettings(true), () -> showAboutApp()
         };
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
@@ -2832,6 +2833,128 @@ public class MainActivity extends Screens {
         outer.setTranslationY(dp(280));
         outer.animate().translationY(0f).setDuration(ms(240))
                 .setInterpolator(new DecelerateInterpolator()).start();
+    }
+
+
+    // ---------------------------------------------------------------- О приложении и безопасное системное обновление
+
+    void showAboutApp() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(4), dp(4), dp(4), dp(4));
+        TextView version = tv("HerBrowser 2.0", 22, text);
+        version.setTypeface(null, Typeface.BOLD);
+        version.setGravity(Gravity.CENTER);
+        body.addView(version, new LinearLayout.LayoutParams(MATCH, WRAP));
+        TextView info = tv("Быстрый браузер для поиска и просмотра сайтов.\\n\\nОбновление загружается из официального GitHub Release, а установку подтверждает Android.", 14, sub);
+        info.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(MATCH, WRAP);
+        ip.topMargin = dp(10);
+        body.addView(info, ip);
+        TextView update = modernButton(hasDownloadedUpdate() ? "Обновить приложение" : "Установить обновление", true);
+        LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(MATCH, WRAP);
+        up.topMargin = dp(18);
+        body.addView(update, up);
+        Dialog about = modernDialog("🌐", "О приложении", "Версия 2.0", body,
+                "Закрыть", null, null, null);
+        update.setOnClickListener(v -> {
+            about.dismiss();
+            startOrInstallUpdate();
+        });
+    }
+
+    boolean hasDownloadedUpdate() {
+        try {
+            long id = Long.parseLong(store.getStr("update_download_id", "-1"));
+            if (id <= 0) return false;
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (dm == null) return false;
+            Cursor c = dm.query(new DownloadManager.Query().setFilterById(id));
+            if (c == null) return false;
+            try {
+                return c.moveToFirst() && c.getInt(c.getColumnIndexOrThrow(
+                        DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL;
+            } finally { c.close(); }
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    void startOrInstallUpdate() {
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (dm == null) {
+                toast("Загрузка обновления недоступна на этом устройстве");
+                return;
+            }
+            long savedId = -1L;
+            try { savedId = Long.parseLong(store.getStr("update_download_id", "-1")); }
+            catch (Exception ignored) { }
+            if (savedId > 0) {
+                DownloadManager.Query q = new DownloadManager.Query().setFilterById(savedId);
+                Cursor c = dm.query(q);
+                if (c != null) {
+                    try {
+                        if (c.moveToFirst()) {
+                            int status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                            if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                                Uri apk = dm.getUriForDownloadedFile(savedId);
+                                if (apk != null) {
+                                    launchSystemInstaller(apk);
+                                    return;
+                                }
+                            } else if (status == DownloadManager.STATUS_RUNNING
+                                    || status == DownloadManager.STATUS_PENDING
+                                    || status == DownloadManager.STATUS_PAUSED) {
+                                toast("Обновление ещё загружается. Подождите и нажмите ещё раз.");
+                                return;
+                            }
+                        }
+                    } finally { c.close(); }
+                }
+            }
+
+            String repo = BuildConfig.GH_REPO == null ? "" : BuildConfig.GH_REPO.trim();
+            if (repo.isEmpty() || repo.contains(" ")) {
+                toast("Сначала укажите GitHub-репозиторий в настройках сборки");
+                return;
+            }
+            String url = "https://github.com/" + repo
+                    + "/releases/latest/download/HerBrowser-2.0.apk";
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+            req.setTitle("HerBrowser — обновление");
+            req.setDescription("Загрузка обновления HerBrowser");
+            req.setMimeType("application/vnd.android.package-archive");
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setAllowedOverMetered(true);
+            req.setAllowedOverRoaming(false);
+            req.setDestinationInExternalFilesDir(this, android.os.Environment.DIRECTORY_DOWNLOADS,
+                    "HerBrowser-update.apk");
+            long id = dm.enqueue(req);
+            store.setStr("update_download_id", String.valueOf(id));
+            toast("Загрузка обновления началась. После загрузки снова нажмите эту кнопку.");
+        } catch (Exception e) {
+            toast("Не удалось начать загрузку обновления");
+        }
+    }
+
+    void launchSystemInstaller(Uri apk) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                startActivity(settings);
+                toast("Разрешите установку для HerBrowser, затем вернитесь и нажмите обновление ещё раз.");
+                return;
+            }
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(apk, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(install);
+        } catch (Exception e) {
+            toast("Android не смог открыть установщик. Проверьте разрешение на установку приложений.");
+        }
     }
 
 }
