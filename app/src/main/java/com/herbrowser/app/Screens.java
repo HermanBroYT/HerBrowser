@@ -16,6 +16,7 @@ import org.json.JSONArray;
 import android.graphics.BitmapFactory;
 import android.graphics.Bitmap;
 import android.Manifest;
+import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.DownloadManager;
 import android.app.admin.DevicePolicyManager;
