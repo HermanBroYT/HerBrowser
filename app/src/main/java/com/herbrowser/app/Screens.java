@@ -64,8 +64,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.VideoView;
-import android.widget.MediaController;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -92,22 +90,39 @@ abstract class Screens extends Base {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(4), dp(16), dp(16));
-        String[] g = {"🎨", "💾", "🔔", "🔋", "⛅", "🔍", "🌙", "🔒"};
-        String[] n = {"Оформление", "Память", "Уведомления сайтов", "Экономия аккумулятора",
-                "Погода", "Поиск", "Ночной режим и реклама", "Безопасность"};
-        String[] ds = {"Тема и свои цвета", "Кэш и сохранённые данные", "Сайты и мессенджеры",
-                "Включать при низком заряде", "Погода на главном экране",
-                "Яндекс или Google по умолчанию", "Экономия трафика, блокировка рекламы, ночной режим",
-                "Родительский контроль, защита, установки"};
+        String[] g = {"\uD83C\uDFA8", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\uD83C\uDF10", "\u2139"};
+        String[] n = {"Оформление", "Память", "Уведомления сайтов", "Экономия аккумулятора", "Погода", "Безопасность", "Язык", "О приложении"};
+        String[] ds = {"Тема и свои цвета", "Кэш и сохранённые данные",
+                "Сайты и мессенджеры", "Включать при низком заряде",
+                "Яндекс.Погода слева вверху",
+                "Родительский контроль, защита, установки", "Версия и сведения"};
         final Runnable[] acts = {() -> showThemeScreen(true), () -> showMemoryScreen(),
                 () -> showNotifScreen(), () -> showSaverScreen(), () -> showWeatherSettings(),
-                () -> showSearchSettings(), () -> showBrowserModes(), () -> showSecurityScreen()};
+                () -> showSecurityScreen(), () -> showLanguageSettings(), () -> showAboutScreen()};
         for (int i = 0; i < n.length; i++) {
             final int idx = i;
             body.addView(menuRow(g[i], n[i], ds[i], v -> acts[idx].run()),
                     new LinearLayout.LayoutParams(MATCH, WRAP));
         }
         settingsDlg = screen("Настройки", body, animate);
+    }
+
+    /** Выбор языка приложения. Выбор сохраняется между запусками. */
+    void showLanguageSettings() {
+        final String[] values = {"ru", "en-US"};
+        final String[] labels = {"🇷🇺  Русский", "🇺🇸  English (United States)"};
+        String current = store.getStr("app_language", "ru");
+        int selected = "en-US".equals(current) ? 1 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle("Язык приложения")
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    store.setStr("app_language", values[which]);
+                    dialog.dismiss();
+                    toast(which == 0 ? "Выбран русский язык" : "English selected");
+                    showSettings(false);
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
     }
 
     /** Выбор цвета: обновляется экран «Оформление», всё приложение обновится при выходе. */
@@ -473,10 +488,7 @@ abstract class Screens extends Base {
                 t.thumb = null;
             }
             wipe(getCacheDir());
-            // Сброс кэша браузера повторно показывает ролик обновления при следующем запуске,
-            // как и свежая установка или переход на новую версию.
-            store.setStr("intro_seen_version", "");
-            toast("Кэш очищен. При следующем запуске появится видео приветствия");
+            toast("Кэш очищен. При следующем запуске появится приветствие");
         }));
         body.addView(bigButton("Сбросить запомненные разрешения сайтов", () -> {
             store.clear("sitePerm");
@@ -530,6 +542,77 @@ abstract class Screens extends Base {
 
 
     /** Галерея актуальных экранов HerBrowser 1.8.4. */
+    void addHerBrowser18Gallery(LinearLayout body) {
+        TextView heading = tv("Обновлённые экраны HerBrowser 1.8.4", 18, text);
+        heading.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        hp.topMargin = dp(26);
+        body.addView(heading, hp);
+        TextView caption = tv("Посмотрите обновлённые экраны приложения", 13, sub);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        cp.topMargin = dp(5);
+        body.addView(caption, cp);
+
+        final int[] ids = {
+                R.drawable.update_wallpaper, R.drawable.update_add_link,
+                R.drawable.update_clear_history, R.drawable.update_close_tabs
+        };
+        final String[] labels = {
+                "Обои", "Добавить ссылку", "Очистить историю", "Закрыть вкладки"
+        };
+        HorizontalScrollView hsv = new HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        LinearLayout strip = new LinearLayout(this);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setPadding(0, dp(12), dp(8), dp(8));
+        for (int i = 0; i < ids.length; i++) {
+            final int imageId = ids[i];
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setPadding(dp(7), dp(7), dp(7), dp(7));
+            tile.setBackground(box(card, 16));
+            ImageView preview = new ImageView(this);
+            preview.setImageResource(imageId);
+            preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            tile.addView(preview, new LinearLayout.LayoutParams(dp(112), dp(128)));
+            TextView label = tv(labels[i], 12, text);
+            label.setGravity(Gravity.CENTER);
+            label.setMaxLines(2);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(112), WRAP);
+            lp.topMargin = dp(7);
+            tile.addView(label, lp);
+            rip(tile, 16);
+            press(tile);
+            tile.setOnClickListener(v -> {
+                Dialog previewDialog = fullScreen();
+                LinearLayout content = new LinearLayout(this);
+                content.setOrientation(LinearLayout.VERTICAL);
+                content.setGravity(Gravity.CENTER);
+                content.setPadding(dp(12), dp(12), dp(12), dp(12));
+                content.setBackgroundColor(Color.BLACK);
+                ImageView full = new ImageView(this);
+                full.setImageResource(imageId);
+                full.setAdjustViewBounds(true);
+                full.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                content.addView(full, new LinearLayout.LayoutParams(MATCH, 0, 1f));
+                TextView close = bigButton("Закрыть", previewDialog::dismiss);
+                LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(MATCH, WRAP);
+                closeParams.topMargin = dp(12);
+                content.addView(close, closeParams);
+                previewDialog.setContentView(content);
+                previewDialog.show();
+            });
+            LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(WRAP, WRAP);
+            tileParams.rightMargin = dp(9);
+            strip.addView(tile, tileParams);
+        }
+        hsv.addView(strip);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(MATCH, WRAP);
+        scrollParams.topMargin = dp(4);
+        body.addView(hsv, scrollParams);
+    }
+
+
     // ---------------------------------------------------------------- Редактор текста
     void showEditorScreen() {
         LinearLayout body = new LinearLayout(this);
@@ -662,6 +745,7 @@ abstract class Screens extends Base {
         LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(MATCH, WRAP);
         up.topMargin = dp(16);
         body.addView(upd, up);
+        addHerBrowser18Gallery(body);
         screen("О приложении", body, true);
         checkUpdate(upd);
     }
@@ -862,10 +946,9 @@ abstract class Screens extends Base {
         for(EditText f:new EditText[]{site,user,pass}){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(MATCH,WRAP);lp.bottomMargin=dp(8);col.addView(f,lp);}
         modernDialog("🔒","Добавление нового пароля","Сохраните данные для быстрого входа",col,"Сохранить",()->{
             String s=site.getText().toString().trim(),pw=pass.getText().toString();
-            if(s.isEmpty()||pw.isEmpty()){toast("Введите сайт и пароль");return;}
-            Runnable save = () -> { store.add("passwords",new String[]{s,user.getText().toString().trim(),pw},500); toast("Пароль сохранён"); done.run(); };
-            if (pcActive()) { if (!pinSet()) setupPin(save); else askPin(save); }
-            else save.run();
+            if(s.isEmpty()||pw.isEmpty())toast("Введите сайт и пароль");
+            else{store.add("passwords",new String[]{s,user.getText().toString().trim(),pw},500);toast("Пароль сохранён");}
+            done.run();
         },"Отмена",null);
     }
 
@@ -1186,135 +1269,25 @@ abstract class Screens extends Base {
     }
 
     void askPin(final Runnable ok) {
-        pinKeypadScreen("Введите ПИН-код родительского контроля", parentLabel(), null, pin -> {
-            if (checkPin(pin)) ok.run();
-            else { toast("Неверный PIN-код"); askPin(ok); }
-        });
+        LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);
+        final EditText pin=modernField("Введите PIN-код",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        col.addView(pin,new LinearLayout.LayoutParams(MATCH,WRAP));
+        modernDialog("🔒","Родительский контроль",parentLabel()+", введите PIN-код",col,"Продолжить",()->{
+            if(checkPin(pin.getText().toString()))ok.run();else toast("Неверный PIN-код");
+        },"Отмена",null);
     }
 
     void setupPin(final Runnable ok) {
-        pinKeypadScreen("Придумайте PIN-код родительского контроля",
-                "4 цифры. Ребёнок не сможет снять ограничения без него", null, p1 ->
-                pinKeypadScreen("Повторите PIN-код", "Введите те же 4 цифры ещё раз", null, p2 -> {
-                    if (!p1.equals(p2)) { toast("PIN-коды не совпадают"); setupPin(ok); }
-                    else { setPin(p1); toast("PIN-код установлен"); ok.run(); }
-                }));
-    }
-
-    interface PinResult { void run(String pin); }
-
-    /** Полноэкранный ввод PIN-кода: кружки-индикаторы и цифровая клавиатура, как в макете родительского контроля. */
-    void pinKeypadScreen(String title, String subtitle, final Runnable onCancel, final PinResult onComplete) {
-        final Dialog d = fullScreen();
-        final int LEN = 4;
-
-        FrameLayout outer = new FrameLayout(this);
-        outer.setBackgroundColor(bg);
-
-        Ico back = new Ico(this, Ico.LEFT, accent);
-        press(back);
-        back.setOnClickListener(v -> { d.dismiss(); if (onCancel != null) onCancel.run(); });
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.START);
-        bp.setMargins(dp(6), dp(6), 0, 0);
-        outer.addView(back, bp);
-
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(dp(28), dp(76), dp(28), dp(24));
-
-        TextView lock = tv("\uD83D\uDD12", 32, Color.WHITE);
-        lock.setGravity(Gravity.CENTER);
-        lock.setBackground(box(soft, 24));
-        col.addView(lock, new LinearLayout.LayoutParams(dp(78), dp(78)));
-
-        TextView t = tv(title, 20, text);
-        t.setTypeface(null, Typeface.BOLD);
-        t.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        tp.topMargin = dp(18);
-        col.addView(t, tp);
-
-        if (subtitle != null && !subtitle.isEmpty()) {
-            TextView s = tv(subtitle, 14, sub);
-            s.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(MATCH, WRAP);
-            sp.topMargin = dp(8);
-            col.addView(s, sp);
-        }
-
-        final GradientDrawable[] dotBg = new GradientDrawable[LEN];
-        LinearLayout dotsRow = new LinearLayout(this);
-        dotsRow.setGravity(Gravity.CENTER);
-        for (int i = 0; i < LEN; i++) {
-            TextView dot = new TextView(this);
-            GradientDrawable gd = new GradientDrawable();
-            gd.setShape(GradientDrawable.OVAL);
-            gd.setStroke(dp(2), accent);
-            gd.setColor(Color.TRANSPARENT);
-            dot.setBackground(gd);
-            dotBg[i] = gd;
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(18), dp(18));
-            dlp.setMargins(dp(9), 0, dp(9), 0);
-            dotsRow.addView(dot, dlp);
-        }
-        LinearLayout.LayoutParams drp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        drp.topMargin = dp(32);
-        col.addView(dotsRow, drp);
-
-        final StringBuilder entered = new StringBuilder();
-        final Runnable refreshDots = () -> {
-            for (int i = 0; i < LEN; i++) dotBg[i].setColor(i < entered.length() ? accent : Color.TRANSPARENT);
-        };
-
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(WRAP, WRAP);
-        gp.topMargin = dp(38);
-        String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"", "0", "\u232B"}};
-        for (String[] rowKeys : rows) {
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER);
-            for (final String k : rowKeys) {
-                if (k.isEmpty()) {
-                    row.addView(new View(this), new LinearLayout.LayoutParams(dp(72), dp(72)));
-                    continue;
-                }
-                TextView key = tv(k, 24, text);
-                key.setGravity(Gravity.CENTER);
-                key.setBackground(box(card, 36));
-                rip(key, 36);
-                press(key);
-                LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(dp(72), dp(72));
-                klp.setMargins(dp(10), dp(10), dp(10), dp(10));
-                key.setOnClickListener(v -> {
-                    if ("\u232B".equals(k)) {
-                        if (entered.length() > 0) entered.deleteCharAt(entered.length() - 1);
-                    } else if (entered.length() < LEN) {
-                        entered.append(k);
-                    }
-                    refreshDots.run();
-                    if (entered.length() == LEN) {
-                        String pin = entered.toString();
-                        d.dismiss();
-                        onComplete.run(pin);
-                    }
-                });
-                row.addView(key, klp);
-            }
-            grid.addView(row);
-        }
-        col.addView(grid, gp);
-
-        outer.addView(col, new FrameLayout.LayoutParams(MATCH, MATCH));
-        d.setContentView(outer);
-        d.setCancelable(onCancel != null);
-        if (onCancel != null) d.setOnCancelListener(dd -> onCancel.run());
-        d.show();
-        col.setAlpha(0f);
-        col.setTranslationY(dp(16));
-        col.animate().alpha(1f).translationY(0f).setDuration(ms(220))
-                .setInterpolator(new DecelerateInterpolator()).start();
+        LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);
+        final EditText p1=modernField("Придумайте PIN-код (4–8 цифр)",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        final EditText p2=modernField("Повторите PIN-код",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        for(EditText f:new EditText[]{p1,p2}){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(MATCH,WRAP);lp.bottomMargin=dp(9);col.addView(f,lp);}
+        modernDialog("🔒","Установите PIN-код родителя","PIN-код защищает ограничения: ребёнок не сможет их снять. Введите его два раза.",col,"Сохранить",()->{
+            String a=p1.getText().toString(),b=p2.getText().toString();
+            if(a.length()<4||a.length()>8){toast("PIN-код должен быть из 4–8 цифр");setupPin(ok);}
+            else if(!a.equals(b)){toast("PIN-коды не совпадают");setupPin(ok);}
+            else{setPin(a);toast("PIN-код установлен");ok.run();}
+        },"Отмена",null);
     }
 
     View checkRow(String label, final boolean[] st) {
@@ -1646,77 +1619,6 @@ abstract class Screens extends Base {
                 : "Teenager".equals(m) ? " (история и пароли защищены)" : "");
     }
 
-
-    void showSearchSettings() {
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(8), dp(16), dp(24));
-        body.addView(tv("Поисковая система, которая будет открываться при вводе запроса.", 14, sub));
-        final RadioGroup rg = new RadioGroup(this);
-        String current = store.getStr("search_engine", "yandex");
-        RadioButton ya = new RadioButton(this); ya.setText("Яндекс"); ya.setTextColor(text);
-        RadioButton gg = new RadioButton(this); gg.setText("Google"); gg.setTextColor(text);
-        ya.setChecked(!"google".equals(current)); gg.setChecked("google".equals(current));
-        rg.addView(ya); rg.addView(gg); body.addView(rg);
-        body.addView(bigButton("Сохранить", () -> {
-            store.setStr("search_engine", gg.isChecked() ? "google" : "yandex");
-            toast("Поисковая система сохранена");
-        }));
-        screen("Поиск", body, true);
-    }
-
-    void showBrowserModes() {
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(8), dp(16), dp(24));
-        final CheckBox traffic = new CheckBox(this);
-        traffic.setText("Экономия трафика"); traffic.setTextColor(text);
-        traffic.setChecked("1".equals(store.getStr("data_saver", "0")));
-        body.addView(traffic);
-        final CheckBox ads = new CheckBox(this);
-        ads.setText("Блокировка рекламы"); ads.setTextColor(text);
-        ads.setChecked("1".equals(store.getStr("adblock", "0")));
-        body.addView(ads);
-        final EditText allow = modernField("Сайт без блокировки (например example.com)", InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-        allow.setText(store.getStr("ad_allow", ""));
-        body.addView(allow);
-        final CheckBox night = new CheckBox(this);
-        night.setText("Использовать тёмную тему"); night.setTextColor(text);
-        night.setChecked("1".equals(store.getStr("night_theme", "0")));
-        body.addView(night);
-        final CheckBox keyboard = new CheckBox(this);
-        keyboard.setText("Затемнение клавиатуры"); keyboard.setTextColor(text);
-        keyboard.setChecked("1".equals(store.getStr("night_keyboard", "0")));
-        body.addView(keyboard);
-        body.addView(tv("Температура цвета и затемнение", 14, sub));
-        final SeekBar warmth = new SeekBar(this); warmth.setMax(100);
-        warmth.setProgress(Integer.parseInt(store.getStr("night_warmth", "25")));
-        body.addView(warmth);
-        final SeekBar dim = new SeekBar(this); dim.setMax(80);
-        dim.setProgress(Integer.parseInt(store.getStr("night_dim", "20")));
-        body.addView(dim);
-        final EditText from = modernField("Включать с (ЧЧ:ММ)", InputType.TYPE_CLASS_DATETIME|InputType.TYPE_DATETIME_VARIATION_TIME);
-        final EditText to = modernField("Выключать в (ЧЧ:ММ)", InputType.TYPE_CLASS_DATETIME|InputType.TYPE_DATETIME_VARIATION_TIME);
-        from.setText(store.getStr("night_from", "21:00")); to.setText(store.getStr("night_to", "07:00"));
-        body.addView(from); body.addView(to);
-        body.addView(bigButton("Сохранить настройки", () -> {
-            store.setStr("data_saver", traffic.isChecked() ? "1" : "0");
-            store.setStr("adblock", ads.isChecked() ? "1" : "0");
-            store.setStr("ad_allow", allow.getText().toString().trim().toLowerCase(Locale.ROOT));
-            store.setStr("night_theme", night.isChecked() ? "1" : "0");
-            store.setStr("night_keyboard", keyboard.isChecked() ? "1" : "0");
-            store.setStr("night_warmth", String.valueOf(warmth.getProgress()));
-            store.setStr("night_dim", String.valueOf(dim.getProgress()));
-            store.setStr("night_from", from.getText().toString().trim());
-            store.setStr("night_to", to.getText().toString().trim());
-            applyTheme();
-            reloadMainUi();
-            toast("Режимы сохранены");
-        }));
-        body.addView(tv("Блокировка рекламы действует на распространённые рекламные домены. Добавьте домен в исключения, чтобы не блокировать его.", 12, sub));
-        screen("Режимы браузера", body, true);
-    }
-
     void showWeatherSettings() {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1813,19 +1715,7 @@ abstract class Screens extends Base {
         camera.setOnClickListener(v->{d.dismiss();showQrCamera();});gallery.setOnClickListener(v->{d.dismiss();pickQrImage();});
     }
 
-    /** Разрешение на чтение фото из галереи (нужно для выбора QR-кода из «Фото в галерее»). */
-    static final String MEDIA_IMAGES_PERM = Build.VERSION.SDK_INT >= 33
-            ? "android.permission.READ_MEDIA_IMAGES" : "android.permission.READ_EXTERNAL_STORAGE";
-
     void pickQrImage() {
-        if (Build.VERSION.SDK_INT >= 23 && !has(MEDIA_IMAGES_PERM)) {
-            ask(new String[]{MEDIA_IMAGES_PERM}, 21);
-            return;
-        }
-        openQrGalleryPicker();
-    }
-
-    void openQrGalleryPicker() {
         Intent i = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
         i.setType("image/*");
         try {
@@ -2166,15 +2056,6 @@ abstract class Screens extends Base {
     }
 
     void startDownload(final String url, final String ua, final String cd, final String mime) {
-        if (pcActive()) {
-            Runnable proceed = () -> startDownloadApproved(url, ua, cd, mime);
-            if (!pinSet()) setupPin(proceed); else askPin(proceed);
-            return;
-        }
-        startDownloadApproved(url, ua, cd, mime);
-    }
-
-    void startDownloadApproved(final String url, final String ua, final String cd, final String mime) {
         if (!url.startsWith("http")) {
             toast("Этот тип загрузки не поддерживается");
             return;

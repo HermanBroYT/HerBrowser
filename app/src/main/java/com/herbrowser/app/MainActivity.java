@@ -65,7 +65,6 @@ import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -81,7 +80,6 @@ import android.widget.VideoView;
 import android.widget.Toast;
 
 import java.io.File;
-import java.io.ByteArrayInputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -154,27 +152,27 @@ public class MainActivity extends Screens {
         restoreTabs();
         handleIntent(getIntent());
         checkSaver(false);
-        // Показываем видео только при первой установке или переходе на новую версию.
-        // Очистка кэша не сбрасывает SharedPreferences и внутренние файлы приложения.
-        if (!VERSION.equals(store.getStr("intro_seen_version", ""))) {
-            store.setStr("intro_seen_version", VERSION);
+        if (!"1".equals(store.getStr("intro_seen", "0"))) {
+            store.setStr("intro_seen", "1");
             welcomePending = true;
             mainRoot.setVisibility(View.INVISIBLE);
             showIntroVideo();
+        } else if (!welcomeFile().exists()) {
+            welcomePending = true;
+            mainRoot.setVisibility(View.INVISIBLE);
+            showWelcome();
         }
     }
 
 
-    /** Видео обновления HerBrowser 2.0. Ошибка воспроизведения не блокирует запуск браузера. */
+    /** Короткая заставка HerBrowser показывается только при первом запуске после установки. */
     void showIntroVideo() {
         final Dialog intro = new Dialog(this);
         intro.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.BLACK);
         final VideoView video = new VideoView(this);
         frame.addView(video, new FrameLayout.LayoutParams(MATCH, MATCH));
-
         TextView skip = tv("Пропустить", 14, Color.WHITE);
         skip.setGravity(Gravity.CENTER);
         skip.setPadding(dp(16), dp(10), dp(16), dp(10));
@@ -183,7 +181,6 @@ public class MainActivity extends Screens {
                 Gravity.RIGHT | Gravity.BOTTOM);
         sp.setMargins(0, 0, dp(18), dp(22));
         frame.addView(skip, sp);
-
         intro.setContentView(frame);
         intro.setCancelable(false);
         Window win = intro.getWindow();
@@ -193,55 +190,23 @@ public class MainActivity extends Screens {
             win.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                     WindowManager.LayoutParams.FLAG_FULLSCREEN);
         }
-
         final boolean[] finished = {false};
         Runnable done = () -> {
             if (finished[0]) return;
             finished[0] = true;
-            try {
-                video.stopPlayback();
-            } catch (Exception ignored) { }
-            try {
-                if (intro.isShowing()) intro.dismiss();
-            } catch (Exception ignored) { }
-            if (!isFinishing() && !isDestroyed()) {
-                welcomePending = false;
-                mainRoot.setVisibility(View.VISIBLE);
-                mainRoot.setAlpha(1f);
-            }
+            try { intro.dismiss(); } catch (Exception ignored) { }
+            if (!isFinishing() && !welcomeFile().exists()) showWelcome();
         };
-
         skip.setOnClickListener(v -> done.run());
-        video.setOnPreparedListener(mp -> {
-            if (finished[0] || isFinishing() || isDestroyed()) {
-                done.run();
-                return;
-            }
-            try {
-                mp.setLooping(false);
-                video.start();
-            } catch (Exception e) {
-                done.run();
-            }
-        });
+        video.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.herbrowser_intro));
         video.setOnCompletionListener(mp -> done.run());
         video.setOnErrorListener((mp, what, extra) -> {
             done.run();
             return true;
         });
-
-        try {
-            intro.show();
-            if (win != null) {
-                win.setLayout(MATCH, MATCH);
-                win.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
-                        WindowManager.LayoutParams.FLAG_FULLSCREEN);
-            }
-            video.setVideoURI(Uri.parse("android.resource://" + getPackageName()
-                    + "/" + R.raw.herbrowser_2_0_update));
-        } catch (Exception e) {
-            done.run();
-        }
+        intro.show();
+        if (win != null) win.setLayout(MATCH, MATCH);
+        video.start();
     }
 
     @Override
@@ -377,12 +342,6 @@ public class MainActivity extends Screens {
         super.onRequestPermissionsResult(code, perms, res);
         if (code >= 10 && code < 20 && permRefresh != null) permRefresh.run();
         if (code == 3) updateNotifBanner();
-        if (code == 21) {
-            boolean granted = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
-            if (granted) openQrGalleryPicker();
-            else toast("Нужен доступ к фото, чтобы выбрать изображение из галереи");
-            return;
-        }
         if (code != 2) return;
         boolean ok = res.length > 0;
         for (int r : res) if (r != PackageManager.PERMISSION_GRANTED) ok = false;
@@ -404,8 +363,7 @@ public class MainActivity extends Screens {
     // ---------------------------------------------------------------- приветствие и разрешения
 
     File welcomeFile() {
-        // Не используем cacheDir: очистка кэша не должна повторно запускать приветствие.
-        return new File(getFilesDir(), "welcome_done");
+        return new File(getCacheDir(), "welcome_done");
     }
 
     void finishWelcome() {
@@ -1032,7 +990,6 @@ public class MainActivity extends Screens {
 
         content = new FrameLayout(this);
         root.addView(content, new LinearLayout.LayoutParams(MATCH, 0, 1f));
-        root.addView(buildQuickToggles(), new LinearLayout.LayoutParams(MATCH, WRAP));
         root.addView(buildBottomBar(), new LinearLayout.LayoutParams(MATCH, WRAP));
 
         buildHome();
@@ -1146,7 +1103,7 @@ public class MainActivity extends Screens {
         logoAnim.setInterpolator(new AccelerateDecelerateInterpolator());
         if (!saver) logoAnim.start();
 
-        SpannableStringBuilder sb = new SpannableStringBuilder("HerBrowser");
+        SpannableStringBuilder sb = new SpannableStringBuilder("HerБраузер");
         sb.setSpan(new ForegroundColorSpan(PINK), 0, 3, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new ForegroundColorSpan(text), 3, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         TextView title = new TextView(this);
@@ -1172,20 +1129,11 @@ public class MainActivity extends Screens {
         col.addView(privLabel, plp);
         fadeViews.add(privLabel);
 
-        searchRow = new LinearLayout(this);
-        searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView enginePick = tv("⌕", 25, accent);
-        enginePick.setGravity(Gravity.CENTER);
-        enginePick.setBackground(box(card, 18));
-        rip(enginePick, 18);
-        press(enginePick);
-        enginePick.setOnClickListener(v -> chooseSearchEngine());
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(dp(48), dp(48));
-        ep.rightMargin = dp(8);
-        searchRow.addView(enginePick, ep);
-        homeSearch = field("Введите адрес или поисковый запрос");
+        homeSearch = field("\uD83D\uDD0D  Введите адрес или поисковый запрос");
         homeSearch.setSelectAllOnFocus(false);
         homeSearch.setOnFocusChangeListener((v, focus) -> setSearchMode(focus));
+        searchRow = new LinearLayout(this);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
         searchRow.addView(homeSearch, new LinearLayout.LayoutParams(0, WRAP, 1f));
         TextView mic = tv("\uD83C\uDFA4", 20, accent);
         mic.setGravity(Gravity.CENTER);
@@ -1246,6 +1194,11 @@ public class MainActivity extends Screens {
 
     void addShortcut(String sym, String label, int symColor, GradientDrawable bgIcon,
                      final Runnable click, final Runnable longClick) {
+        LinearLayout it = new LinearLayout(this);
+        it.setOrientation(LinearLayout.VERTICAL);
+        it.setGravity(Gravity.CENTER_HORIZONTAL);
+        it.setPadding(dp(4), 0, dp(4), 0);
+
         TextView ic = new TextView(this);
         ic.setText(sym);
         ic.setGravity(Gravity.CENTER);
@@ -1253,23 +1206,6 @@ public class MainActivity extends Screens {
         ic.setTypeface(null, Typeface.BOLD);
         ic.setTextColor(symColor);
         ic.setBackground(bgIcon);
-        addShortcut(ic, label, click, longClick);
-    }
-
-    /** Значок в виде узнаваемого рисунка (BrandIco), а не буквы — для более «настоящих» иконок сервисов. */
-    void addShortcut(int brandType, String label, int fillColor, GradientDrawable bgIcon,
-                     final Runnable click, final Runnable longClick) {
-        BrandIco ic = new BrandIco(this, brandType, fillColor);
-        ic.setBackground(bgIcon);
-        addShortcut(ic, label, click, longClick);
-    }
-
-    void addShortcut(View ic, String label, final Runnable click, final Runnable longClick) {
-        LinearLayout it = new LinearLayout(this);
-        it.setOrientation(LinearLayout.VERTICAL);
-        it.setGravity(Gravity.CENTER_HORIZONTAL);
-        it.setPadding(dp(4), 0, dp(4), 0);
-
         it.addView(ic, new LinearLayout.LayoutParams(dp(56), dp(56)));
 
         TextView lb = tv(label, 11, text);
@@ -1295,19 +1231,18 @@ public class MainActivity extends Screens {
 
     void refreshShortcuts() {
         shortcutsRow.removeAllViews();
-        addShortcut(BrandIco.GOOGLE, "Google", 0, box(Color.WHITE, 16),
+        addShortcut("G", "Google", 0xFF4285F4, box(card, 16),
                 () -> go("https://www.google.com"), null);
-        GradientDrawable yt = box(0xFFFF0000, 16);
-        addShortcut(BrandIco.YOUTUBE, "YouTube", Color.WHITE, yt,
+        addShortcut("\u25B6", "YouTube", 0xFFE53935, box(card, 16),
                 () -> go("https://www.youtube.com"), null);
         addShortcut("VK", "ВКонтакте", Color.WHITE, box(0xFF2787F5, 16),
                 () -> go("https://vk.com"), null);
         GradientDrawable ig = new GradientDrawable(GradientDrawable.Orientation.BL_TR,
                 new int[]{0xFFFEDA75, 0xFFFA7E1E, 0xFFD62976, 0xFF4F5BD5});
         ig.setCornerRadius(dp(16));
-        addShortcut(BrandIco.INSTAGRAM, "Instagram", Color.WHITE, ig,
+        addShortcut("IG", "Instagram", Color.WHITE, ig,
                 () -> go("https://www.instagram.com"), null);
-        addShortcut(BrandIco.HEART, "Избранное", PINK, box(soft, 16),
+        addShortcut("\u2665", "Избранное", PINK, box(soft, 16),
                 () -> showListScreen(0), null);
 
         final List<String[]> custom = store.list("shortcuts");
@@ -1400,16 +1335,6 @@ public class MainActivity extends Screens {
 
     // ---------------------------------------------------------------- WebView
 
-    boolean isAdHost(String host) {
-        if (host == null) return false;
-        String h = host.toLowerCase(java.util.Locale.ROOT);
-        String[] blocked = {"doubleclick.net", "googlesyndication.com", "googleadservices.com",
-                "adservice.google.com", "adnxs.com", "adsrvr.org", "taboola.com",
-                "outbrain.com", "adform.net", "amazon-adsystem.com"};
-        for (String domain : blocked) if (h.equals(domain) || h.endsWith("." + domain)) return true;
-        return false;
-    }
-
     WebView createWebView(final Tab t) {
         final WebView w = new WebView(this);
         WebSettings s = w.getSettings();
@@ -1425,25 +1350,11 @@ public class MainActivity extends Screens {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         if (t.priv) s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        else if ("1".equals(store.getStr("data_saver", "0"))) s.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         if (!t.priv) w.addJavascriptInterface(new NotifBridge(t), "HerNotify");
 
         w.setWebViewClient(new WebViewClient() {
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if ("1".equals(store.getStr("adblock", "0"))) {
-                    String host = request.getUrl().getHost();
-                    String allow = store.getStr("ad_allow", "").trim().toLowerCase(java.util.Locale.ROOT);
-                    boolean allowed = !allow.isEmpty() && (host.equals(allow) || host.endsWith("." + allow));
-                    if (!allowed && isAdHost(host)) {
-                        return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
-                    }
-                }
-                return super.shouldInterceptRequest(view, request);
-            }
-
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
@@ -1821,17 +1732,7 @@ public class MainActivity extends Screens {
         else updateNav();
     }
 
-    void chooseSearchEngine() {
-        String current = store.getStr("search_engine", "yandex");
-        builder().setTitle("Поисковая система")
-                .setSingleChoiceItems(new String[]{"Яндекс", "Google"}, "google".equals(current) ? 1 : 0,
-                        (dialog, which) -> {
-                            store.setStr("search_engine", which == 1 ? "google" : "yandex");
-                            dialog.dismiss();
-                            toast(which == 1 ? "Выбран Google" : "Выбран Яндекс");
-                        }).setNegativeButton("Отмена", null).show();
-    }
-
+    @Override
     void go(String input) {
         String u = toUrl(input);
         if (u == null) return;
@@ -2693,164 +2594,81 @@ public class MainActivity extends Screens {
 
     // ---------------------------------------------------------------- главное меню
 
-    View buildQuickToggles() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER);
-        row.setPadding(dp(8), dp(5), dp(8), dp(5));
-        row.setBackgroundColor(bar);
-        row.addView(quickToggle("⇩", "Экономия трафика", "data_saver", 0),
-                new LinearLayout.LayoutParams(0, dp(58), 1f));
-        row.addView(quickToggle("◈", "Блокировка рекламы", "adblock", 1),
-                new LinearLayout.LayoutParams(0, dp(58), 1f));
-        row.addView(quickToggle("☾", "Ночной режим", "night_theme", 2),
-                new LinearLayout.LayoutParams(0, dp(58), 1f));
-        return row;
-    }
-
-    View quickToggle(String glyph, String label, String key, int action) {
-        boolean enabled = "1".equals(store.getStr(key, "0"));
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(3), dp(5), dp(3), dp(5));
-        item.setBackground(box(enabled ? light : soft, 14));
-        TextView icon = tv(glyph, 19, enabled ? brand : accent);
-        icon.setGravity(Gravity.CENTER);
-        item.addView(icon, new LinearLayout.LayoutParams(MATCH, dp(24)));
-        TextView title = tv(label, 10, text);
-        title.setGravity(Gravity.CENTER);
-        title.setMaxLines(2);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        item.addView(title, new LinearLayout.LayoutParams(MATCH, dp(27)));
-        rip(item, 14);
-        press(item);
-        item.setOnClickListener(v -> {
-            boolean on = !"1".equals(store.getStr(key, "0"));
-            store.setStr(key, on ? "1" : "0");
-            if (action == 2) {
-                applyTheme();
-                reloadMainUi();
-            } else {
-                reloadMainUi();
-            }
-            toast(label + (on ? " включена" : " выключена"));
-        });
-        return item;
-    }
-
     void showMenu() {
         final Dialog dlg = new Dialog(this);
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(box(bg, 24));
-        panel.setPadding(dp(14), dp(14), dp(14), dp(12));
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(box(bg, 28));
+        c.setPadding(dp(16), dp(16), dp(16), dp(8));
 
-        LinearLayout header = new LinearLayout(this);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView logo = tv("♡", 28, brand);
-        logo.setGravity(Gravity.CENTER);
-        logo.setBackground(box(soft, 16));
-        header.addView(logo, new LinearLayout.LayoutParams(dp(54), dp(54)));
-        LinearLayout heading = new LinearLayout(this);
-        heading.setOrientation(LinearLayout.VERTICAL);
-        TextView name = tv("HerБраузер", 21, text);
-        name.setTypeface(null, Typeface.BOLD);
-        heading.addView(name);
-        heading.addView(tv("Всё нужное под рукой", 13, sub));
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-        hp.leftMargin = dp(12);
-        header.addView(heading, hp);
-        TextView close = tv("×", 28, accent);
-        close.setGravity(Gravity.CENTER);
-        close.setPadding(dp(8), 0, dp(4), 0);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView hi = tv("\u2661", 28, brand);
+        hi.setGravity(Gravity.CENTER);
+        hi.setBackground(box(soft, 18));
+        head.addView(hi, new LinearLayout.LayoutParams(dp(60), dp(60)));
+        LinearLayout ht = new LinearLayout(this);
+        ht.setOrientation(LinearLayout.VERTICAL);
+        TextView h1 = tv("HerБраузер", 22, text);
+        h1.setTypeface(null, Typeface.BOLD);
+        ht.addView(h1);
+        ht.addView(tv("Всё нужное под рукой", 14, sub));
+        LinearLayout.LayoutParams htp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+        htp.leftMargin = dp(14);
+        head.addView(ht, htp);
+        TextView close = tv("\u2715", 22, accent);
+        close.setPadding(dp(12), dp(8), dp(8), dp(8));
         close.setOnClickListener(v -> dlg.dismiss());
-        header.addView(close);
-        panel.addView(header);
-        View divider = new View(this);
-        divider.setBackgroundColor(light);
-        LinearLayout.LayoutParams dpLine = new LinearLayout.LayoutParams(MATCH, dp(1));
-        dpLine.topMargin = dp(12);
-        dpLine.bottomMargin = dp(10);
-        panel.addView(divider, dpLine);
+        head.addView(close, new LinearLayout.LayoutParams(WRAP, WRAP));
+        c.addView(head, new LinearLayout.LayoutParams(MATCH, WRAP));
 
-        final String[] glyphs = {"▣", "↓", "▦", "◷", "⚿", "+", "⚙"};
-        final String[] names = {"Закладки", "Загрузки", "QR-код", "История", "Пароли", "Добавить закладку", "Настройки"};
-        final String[] desc = {"Сохранённые страницы", "Файлы и изображения", "Сканировать код", "Посещённые страницы", "Сохранённые пароли", "Текущая страница", "Оформление и безопасность"};
-        final Runnable[] actions = {
-                () -> showListScreen(0), () -> showListScreen(2), () -> showQrScanner(),
-                () -> showListScreen(1), () -> showListScreen(3), () -> toggleBookmark(),
-                () -> showSettings(true)
-        };
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
-        scroll.setVerticalScrollBarEnabled(false);
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        for (int first = 0; first < names.length; first += 3) {
-            LinearLayout gridRow = new LinearLayout(this);
-            gridRow.setOrientation(LinearLayout.HORIZONTAL);
-            for (int col = 0; col < 3; col++) {
-                int index = first + col;
-                if (index < names.length) {
-                    LinearLayout tile = new LinearLayout(this);
-                    tile.setOrientation(LinearLayout.VERTICAL);
-                    tile.setGravity(Gravity.CENTER);
-                    tile.setPadding(dp(5), dp(8), dp(5), dp(7));
-                    tile.setBackground(box(card, 16));
-                    TextView glyph = tv(glyphs[index], 25, accent);
-                    glyph.setGravity(Gravity.CENTER);
-                    GradientDrawable iconBg = box(soft, 14);
-                    glyph.setBackground(iconBg);
-                    tile.addView(glyph, new LinearLayout.LayoutParams(dp(48), dp(48)));
-                    TextView title = tv(names[index], 12, text);
-                    title.setTypeface(null, Typeface.BOLD);
-                    title.setGravity(Gravity.CENTER);
-                    title.setMaxLines(2);
-                    LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(MATCH, dp(34));
-                    tp.topMargin = dp(5);
-                    tile.addView(title, tp);
-                    TextView subtitle = tv(desc[index], 9, sub);
-                    subtitle.setGravity(Gravity.CENTER);
-                    subtitle.setMaxLines(2);
-                    tile.addView(subtitle, new LinearLayout.LayoutParams(MATCH, dp(26)));
-                    rip(tile, 16);
-                    press(tile);
-                    final int selected = index;
-                    tile.setOnClickListener(v -> {
-                        dlg.dismiss();
-                        actions[selected].run();
-                    });
-                    LinearLayout.LayoutParams tileLp = new LinearLayout.LayoutParams(0, dp(124), 1f);
-                    tileLp.setMargins(dp(3), dp(3), dp(3), dp(3));
-                    gridRow.addView(tile, tileLp);
-                } else {
-                    View spacer = new View(this);
-                    gridRow.addView(spacer, new LinearLayout.LayoutParams(0, dp(124), 1f));
-                }
-            }
-            grid.addView(gridRow, new LinearLayout.LayoutParams(MATCH, WRAP));
-        }
-        scroll.addView(grid, new ViewGroup.LayoutParams(MATCH, WRAP));
-        panel.addView(scroll, new LinearLayout.LayoutParams(MATCH, WRAP));
+        View line = new View(this);
+        line.setBackgroundColor(light);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, dp(1));
+        lp.topMargin = dp(14);
+        lp.bottomMargin = dp(6);
+        c.addView(line, lp);
 
-        FrameLayout outer = new FrameLayout(this);
-        outer.setPadding(dp(10), dp(10), dp(10), dp(10));
-        outer.addView(panel, new FrameLayout.LayoutParams(MATCH, WRAP));
-        dlg.setContentView(outer);
-        Window window = dlg.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            window.setGravity(Gravity.BOTTOM);
-            window.setLayout(MATCH, WRAP);
+        String[] glyphs = {"\uD83D\uDD16", "\u2B07", "\uD83D\uDCF7", "\uD83D\uDD52",
+                "\uD83D\uDD11", "\uFF0B", "\u2699"};
+        String[] names = {"Закладки", "Загрузки", "Сканировать QR-код", "История", "Пароли",
+                "Добавить страницу в закладки", "Настройки"};
+        String[] descs = {"Сохранённые страницы", "Файлы и изображения",
+                "Переход на страницу или в приложение", "Посещённые страницы", "Сохранённые пароли",
+                "Сохранить текущую страницу", "Оформление, безопасность, погода"};
+        final Runnable[] acts = {
+                () -> showListScreen(0), () -> showListScreen(2),
+                () -> showQrScanner(), () -> showListScreen(1), () -> showListScreen(3),
+                () -> toggleBookmark(), () -> showSettings(true)};
+        ScrollView sv = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            list.addView(menuRow(glyphs[i], names[i], descs[i], v -> {
+                dlg.dismiss();
+                acts[idx].run();
+            }), new LinearLayout.LayoutParams(MATCH, WRAP));
         }
+        sv.addView(list, new ViewGroup.LayoutParams(MATCH, WRAP));
+        c.addView(sv, new LinearLayout.LayoutParams(MATCH, WRAP));
+
+        FrameLayout frame = new FrameLayout(this);
+        frame.setPadding(dp(10), dp(10), dp(10), dp(10));
+        frame.addView(c, new FrameLayout.LayoutParams(MATCH, WRAP));
+        dlg.setContentView(frame);
+
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setGravity(Gravity.BOTTOM);
+            w.setLayout(MATCH, WRAP);
+        }
+        frame.setTranslationY(dp(320));
         dlg.show();
-        if (window != null) window.setLayout(MATCH, WRAP);
-        outer.setTranslationY(dp(280));
-        outer.animate().translationY(0f).setDuration(ms(240))
+        frame.animate().translationY(0f).setDuration(ms(280))
                 .setInterpolator(new DecelerateInterpolator()).start();
     }
-
 }

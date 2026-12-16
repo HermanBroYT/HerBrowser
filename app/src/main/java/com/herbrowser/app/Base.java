@@ -16,8 +16,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -60,7 +58,7 @@ import java.util.Locale;
 
 abstract class Base extends Activity {
 
-    static final String VERSION = "2.0";
+    static final String VERSION = "1.8.5";
     static final int PINK = 0xFFE0409A;
     static final int VIOLET = 0xFF8B3FE8;
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -107,74 +105,6 @@ abstract class Base extends Activity {
                 c.drawLine(tail, cy, tip, cy, p);
                 c.drawLine(tip, cy, tip - d * s * 0.9f, cy - s * 0.9f, p);
                 c.drawLine(tip, cy, tip - d * s * 0.9f, cy + s * 0.9f, p);
-            }
-        }
-    }
-
-    /** Узнаваемые значки быстрых ссылок на главном экране: рисуются кодом, без сторонних логотипов. */
-    static class BrandIco extends View {
-        static final int GOOGLE = 0, YOUTUBE = 1, INSTAGRAM = 2, HEART = 3;
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final int type, fillColor;
-
-        BrandIco(Context c, int type, int fillColor) {
-            super(c);
-            this.type = type;
-            this.fillColor = fillColor;
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight();
-            float cx = w / 2f, cy = h / 2f;
-            p.reset();
-            p.setAntiAlias(true);
-            if (type == GOOGLE) {
-                float r = Math.min(w, h) * 0.34f;
-                RectF oval = new RectF(cx - r, cy - r, cx + r, cy + r);
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(r * 0.58f);
-                p.setColor(0xFF4285F4);
-                c.drawArc(oval, -100, 95, false, p);
-                p.setColor(0xFFEA4335);
-                c.drawArc(oval, -5, 95, false, p);
-                p.setColor(0xFFFBBC05);
-                c.drawArc(oval, 90, 85, false, p);
-                p.setColor(0xFF34A853);
-                c.drawArc(oval, 175, 95, false, p);
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(0xFF4285F4);
-                c.drawRect(cx, cy - r * 0.16f, cx + r * 1.05f, cy + r * 0.16f, p);
-            } else if (type == YOUTUBE) {
-                float s = Math.min(w, h) * 0.22f;
-                Path tri = new Path();
-                tri.moveTo(cx - s * 0.55f, cy - s);
-                tri.lineTo(cx - s * 0.55f, cy + s);
-                tri.lineTo(cx + s * 0.95f, cy);
-                tri.close();
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(fillColor);
-                c.drawPath(tri, p);
-            } else if (type == INSTAGRAM) {
-                p.setStyle(Paint.Style.STROKE);
-                p.setColor(fillColor);
-                p.setStrokeWidth(Math.min(w, h) * 0.065f);
-                float pad = Math.min(w, h) * 0.22f;
-                RectF body = new RectF(pad, pad, w - pad, h - pad);
-                c.drawRoundRect(body, Math.min(w, h) * 0.2f, Math.min(w, h) * 0.2f, p);
-                c.drawCircle(cx, cy, Math.min(w, h) * 0.15f, p);
-                p.setStyle(Paint.Style.FILL);
-                c.drawCircle(w * 0.68f, h * 0.3f, Math.min(w, h) * 0.035f, p);
-            } else if (type == HEART) {
-                float s = Math.min(w, h) * 0.3f;
-                Path heart = new Path();
-                heart.moveTo(cx, cy + s * 0.75f);
-                heart.cubicTo(cx - s * 1.35f, cy - s * 0.25f, cx - s * 0.5f, cy - s * 1.3f, cx, cy - s * 0.35f);
-                heart.cubicTo(cx + s * 0.5f, cy - s * 1.3f, cx + s * 1.35f, cy - s * 0.25f, cx, cy + s * 0.75f);
-                heart.close();
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(fillColor);
-                c.drawPath(heart, p);
             }
         }
     }
@@ -374,11 +304,7 @@ abstract class Base extends Activity {
                 || s.startsWith("localhost") || s.contains("."));
         if (!looksUrl) {
             try {
-                String engine = store.getStr("search_engine", "yandex");
-                String base = "google".equals(engine)
-                        ? "https://www.google.com/search?q="
-                        : "https://yandex.ru/search/?text=";
-                return base + URLEncoder.encode(s, "UTF-8");
+                return "https://yandex.ru/search/?text=" + URLEncoder.encode(s, "UTF-8");
             } catch (Exception e) {
                 return null;
             }
@@ -693,25 +619,11 @@ abstract class Base extends Activity {
         }
     }
 
-    boolean nightScheduleActive() {
-        if (!"1".equals(store.getStr("night_theme", "0"))) return false;
-        try {
-            String from = store.getStr("night_from", "21:00");
-            String to = store.getStr("night_to", "07:00");
-            String[] a = from.split(":"), b = to.split(":");
-            int start = Integer.parseInt(a[0]) * 60 + Integer.parseInt(a[1]);
-            int end = Integer.parseInt(b[0]) * 60 + Integer.parseInt(b[1]);
-            Calendar c = Calendar.getInstance();
-            int now = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
-            return start <= end ? now >= start && now < end : now >= start || now < end;
-        } catch (Exception e) { return false; }
-    }
-
     void applyTheme() {
         String mode = store.getStr("theme", "light");
         boolean sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        dark = nightScheduleActive() || "dark".equals(mode) || ("system".equals(mode) && sysDark);
+        dark = "dark".equals(mode) || ("system".equals(mode) && sysDark);
         Integer cb = customColor("c_bg");
         Integer ca = customColor("c_accent");
         if (cb != null) {
