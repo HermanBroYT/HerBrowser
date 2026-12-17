@@ -1271,57 +1271,47 @@ public class MainActivity extends Screens {
 
     View buildBottomBar() {
         LinearLayout b = new LinearLayout(this);
-        b.setBackgroundColor(bar);
-        b.setPadding(dp(4), dp(6), dp(4), dp(6));
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(box(dark ? card : 0xFFF9F6FF, 48));
+        b.setPadding(dp(8), dp(8), dp(8), dp(8));
+        LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(MATCH, WRAP);
+        outer.setMargins(dp(12), dp(5), dp(12), dp(8));
 
         backBtn = new Ico(this, Ico.LEFT, accent);
-        backBtn.setBackground(circle(light));
+        backBtn.setBackground(circle(dark ? soft : 0xFFE5D7FF));
         fwdBtn = new Ico(this, Ico.RIGHT, accent);
-        fwdBtn.setBackground(circle(light));
-
-        TextView search = tv("\uD83D\uDD0D", 24, accent);
+        fwdBtn.setBackground(circle(dark ? soft : 0xFFE5D7FF));
+        TextView search = tv("\uD83D\uDD0D", 27, accent);
         search.setGravity(Gravity.CENTER);
-        search.setBackground(circle(light));
-
-        tabsBox = tv("1", 14, accent);
+        search.setBackground(circle(dark ? soft : 0xFFE5D7FF));
+        tabsBox = tv("1", 20, accent);
         tabsBox.setTypeface(null, Typeface.BOLD);
         tabsBox.setGravity(Gravity.CENTER);
-        GradientDrawable tb = box(Color.TRANSPARENT, 8);
+        GradientDrawable tb = box(dark ? soft : 0xFFE5D7FF, 18);
         tb.setStroke(dp(2), accent);
         tabsBox.setBackground(tb);
-
-        TextView menu = tv("\u2630", 26, accent);
+        TextView menu = tv("\u2630", 30, accent);
         menu.setGravity(Gravity.CENTER);
+        menu.setBackground(circle(dark ? soft : 0xFFE5D7FF));
 
-        b.addView(navItem(backBtn, 56, "\u25C4 Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
-        b.addView(navItem(fwdBtn, 56, "Вперёд \u25BA", v -> doForward()), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        b.addView(navItem(backBtn, 56, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        b.addView(navItem(fwdBtn, 56, "Вперёд", v -> doForward()), new LinearLayout.LayoutParams(0, WRAP, 1f));
         b.addView(navItem(search, 64, "Поиск", v -> focusSearch()), new LinearLayout.LayoutParams(0, WRAP, 1f));
-        View tabsItem = navItem(tabsBox, 30, "Вкладки", v -> showTabs());
-        tabsItem.setOnLongClickListener(v -> {
-            newTab(false);
-            return true;
-        });
+        View tabsItem = navItem(tabsBox, 56, "Вкладки", v -> showTabs());
+        tabsItem.setOnLongClickListener(v -> { newTab(false); return true; });
         b.addView(tabsItem, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        b.addView(navItem(menu, 40, "Меню", v -> showMenu()), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        b.addView(navItem(menu, 56, "Меню", v -> showMenu()), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        b.setLayoutParams(outer);
         return b;
     }
 
     View navItem(View icon, int sizeDp, String label, View.OnClickListener l) {
-        LinearLayout it = new LinearLayout(this);
-        it.setOrientation(LinearLayout.VERTICAL);
-        it.setGravity(Gravity.CENTER_HORIZONTAL);
-        it.setOnClickListener(l);
-        rip(it, 16);
-        press(it);
-
-        FrameLayout holder = new FrameLayout(this);
-        holder.addView(icon, new FrameLayout.LayoutParams(dp(sizeDp), dp(sizeDp), Gravity.CENTER));
-        it.addView(holder, new LinearLayout.LayoutParams(MATCH, dp(64)));
-
-        TextView lb = tv(label, 12, accent);
-        lb.setGravity(Gravity.CENTER);
-        it.addView(lb, new LinearLayout.LayoutParams(WRAP, WRAP));
-        return it;
+        FrameLayout item = new FrameLayout(this);
+        item.addView(icon, new FrameLayout.LayoutParams(dp(sizeDp), dp(sizeDp), Gravity.CENTER));
+        item.setOnClickListener(l);
+        rip(item, 30);
+        press(item);
+        return item;
     }
 
     void updateNav() {
@@ -2600,21 +2590,23 @@ public class MainActivity extends Screens {
 
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(box(bg, 28));
-        c.setPadding(dp(16), dp(16), dp(16), dp(8));
+        c.setBackground(box(bg, 34));
+        c.setPadding(dp(18), dp(18), dp(18), dp(12));
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(12), dp(10), dp(10), dp(10));
+        head.setBackground(box(dark ? card : 0xFFF9F6FF, 30));
         TextView hi = tv("\u2661", 28, brand);
         hi.setGravity(Gravity.CENTER);
         hi.setBackground(box(soft, 18));
         head.addView(hi, new LinearLayout.LayoutParams(dp(60), dp(60)));
         LinearLayout ht = new LinearLayout(this);
         ht.setOrientation(LinearLayout.VERTICAL);
-        TextView h1 = tv("HerБраузер", 22, text);
+        TextView h1 = tv("HerBrowser", 25, text);
         h1.setTypeface(null, Typeface.BOLD);
         ht.addView(h1);
-        ht.addView(tv("Всё нужное под рукой", 14, sub));
+        ht.addView(tv("Всё нужное под рукой", 16, sub));
         LinearLayout.LayoutParams htp = new LinearLayout.LayoutParams(0, WRAP, 1f);
         htp.leftMargin = dp(14);
         head.addView(ht, htp);
@@ -2647,10 +2639,12 @@ public class MainActivity extends Screens {
         list.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
+            LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+            menuLp.bottomMargin = dp(10);
             list.addView(menuRow(glyphs[i], names[i], descs[i], v -> {
                 dlg.dismiss();
                 acts[idx].run();
-            }), new LinearLayout.LayoutParams(MATCH, WRAP));
+            }), menuLp);
         }
         sv.addView(list, new ViewGroup.LayoutParams(MATCH, WRAP));
         c.addView(sv, new LinearLayout.LayoutParams(MATCH, WRAP));

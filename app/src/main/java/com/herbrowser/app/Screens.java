@@ -90,20 +90,22 @@ abstract class Screens extends Base {
     void showSettings(boolean animate) {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(4), dp(16), dp(16));
+        body.setPadding(dp(16), dp(12), dp(16), dp(22));
         String[] g = {"\uD83C\uDFA8", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\uD83C\uDF10", "\u2139"};
         String[] n = {"Оформление", "Память", "Уведомления сайтов", "Экономия аккумулятора", "Погода", "Безопасность", "Язык", "О приложении"};
         String[] ds = {"Тема и свои цвета", "Кэш и сохранённые данные",
                 "Сайты и мессенджеры", "Включать при низком заряде",
                 "Яндекс.Погода слева вверху",
-                "Родительский контроль, защита, установки", "Версия и сведения"};
+                "Родительский контроль, защита, установки",
+                "Русский и English (United States)", "Версия и сведения"};
         final Runnable[] acts = {() -> showThemeScreen(true), () -> showMemoryScreen(),
                 () -> showNotifScreen(), () -> showSaverScreen(), () -> showWeatherSettings(),
                 () -> showSecurityScreen(), () -> showLanguageSettings(), () -> showAboutScreen()};
         for (int i = 0; i < n.length; i++) {
             final int idx = i;
-            body.addView(menuRow(g[i], n[i], ds[i], v -> acts[idx].run()),
-                    new LinearLayout.LayoutParams(MATCH, WRAP));
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+            rowLp.bottomMargin = dp(10);
+            body.addView(menuRow(g[i], n[i], ds[i], v -> acts[idx].run()), rowLp);
         }
         settingsDlg = screen("Настройки", body, animate);
     }
@@ -1172,20 +1174,21 @@ abstract class Screens extends Base {
     View secRow(String glyph, String name, String desc, String status, View.OnClickListener l) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(4), dp(10), dp(4), dp(10));
-        TextView ic = tv(glyph, 22, accent);
+        row.setPadding(dp(12), dp(12), dp(14), dp(12));
+        row.setBackground(box(dark ? card : 0xFFF9F6FF, 24));
+        TextView ic = tv(glyph, 28, accent);
         ic.setGravity(Gravity.CENTER);
-        ic.setBackground(box(soft, 16));
-        row.addView(ic, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        ic.setBackground(box(dark ? soft : 0xFFE9DFFF, 20));
+        row.addView(ic, new LinearLayout.LayoutParams(dp(62), dp(62)));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
         tx.addView(tv(name, 17, text));
         tx.addView(tv(desc, 13, sub));
         LinearLayout.LayoutParams txp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-        txp.leftMargin = dp(16);
+        txp.leftMargin = dp(14);
         row.addView(tx, txp);
-        row.addView(tv(status, 22, sub), new LinearLayout.LayoutParams(WRAP, WRAP));
-        rip(row, 16);
+        row.addView(tv(status, 22, accent), new LinearLayout.LayoutParams(WRAP, WRAP));
+        rip(row, 24);
         press(row);
         row.setOnClickListener(l);
         return row;
@@ -1194,21 +1197,24 @@ abstract class Screens extends Base {
     void showSecurityScreen() {
         final LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(4), dp(16), dp(16));
+        body.setPadding(dp(16), dp(12), dp(16), dp(22));
         final Runnable[] render = new Runnable[1];
         render[0] = () -> {
             body.removeAllViews();
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+            lp.bottomMargin = dp(12);
             body.addView(secRow("\uD83D\uDEE1", "Родительский контроль",
                     "PIN-код, ограничения, запрещённые сайты", "\u203A", v -> showParental()), lp);
             boolean lock = "1".equals(store.getStr("app_lock", "0")) && deviceSecure();
+            LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(MATCH, WRAP); lp2.bottomMargin = dp(12);
             body.addView(secRow("\uD83D\uDD12", "Защита приложений паролем",
                     "Вход по блокировке экрана телефона", lock ? "\u2705" : "\u274C",
-                    v -> toggleAppLock(render[0])), lp);
+                    v -> toggleAppLock(render[0])), lp2);
             boolean inst = Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
+            LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(MATCH, WRAP); lp3.bottomMargin = dp(12);
             body.addView(secRow("\uD83D\uDCE5", "Установка неизвестных приложений",
                     "Разрешение устанавливать из HerBrowser", inst ? "\u2705" : "\u274C",
-                    v -> openInstallSettings()), lp);
+                    v -> openInstallSettings()), lp3);
         };
         Dialog dd = screen("Безопасность", body, true);
         secRefresh = render[0];
