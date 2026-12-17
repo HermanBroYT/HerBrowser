@@ -1,7 +1,5 @@
-.gradle/
-.idea/
-local.properties
-**/build/
-*.iml
-*.jks
-*.keystore
+bin/
+obj/
+publish/
+installer/output/
+.vs/
