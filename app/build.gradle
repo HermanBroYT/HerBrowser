@@ -18,12 +18,14 @@ android {
     signingConfigs {
         release {
             def ks = rootProject.file("herbrowser.jks")
-            def pw = System.getenv("KEY_PASSWORD")
-            if (ks.exists() && pw) {
+            def storePw = System.getenv("STORE_PASSWORD") ?: System.getenv("KEY_PASSWORD")
+            def keyPw = System.getenv("KEY_PASSWORD") ?: storePw
+            def alias = System.getenv("KEY_ALIAS") ?: "herbrowser"
+            if (ks.exists() && storePw && keyPw) {
                 storeFile ks
-                storePassword pw
-                keyAlias "herbrowser"
-                keyPassword pw
+                storePassword storePw
+                keyAlias alias
+                keyPassword keyPw
             }
         }
     }
@@ -32,7 +34,9 @@ android {
         release {
             minifyEnabled false
             def ks = rootProject.file("herbrowser.jks")
-            if (ks.exists() && System.getenv("KEY_PASSWORD")) {
+            def storePw = System.getenv("STORE_PASSWORD") ?: System.getenv("KEY_PASSWORD")
+            def keyPw = System.getenv("KEY_PASSWORD") ?: storePw
+            if (ks.exists() && storePw && keyPw) {
                 signingConfig signingConfigs.release
             } else {
                 signingConfig signingConfigs.debug
