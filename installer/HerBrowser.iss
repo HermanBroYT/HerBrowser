@@ -1,24 +1,23 @@
 #define MyAppName "HerBrowser"
 #define MyAppVersion "1.8.5"
-#define MyAppPublisher "HerBrowser"
-#define MyAppExeName "HerBrowser-1.8.5.exe"
 [Setup]
-AppId={{D38B7C7A-0C4C-4D7B-A0AA-185000000185}
+AppId={{B1A2C3D4-E5F6-4789-ABCD-123456789085}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\HerBrowser
 DefaultGroupName=HerBrowser
-OutputDir=output
+OutputDir=Output
 OutputBaseFilename=HerBrowser-1.8.5-Setup
-Compression=lzma
+ArchitecturesInstallIn64BitMode=x64
+Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-ArchitecturesInstallIn64BitMode=x64
 [Files]
-Source: "..\publish\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{autoprograms}\HerBrowser"; Filename: "{app}\HerBrowser-1.8.5.exe"
-Name: "{autodesktop}\HerBrowser"; Filename: "{app}\HerBrowser-1.8.5.exe"
+Name: "{group}\HerBrowser"; Filename: "{app}\HerBrowser.exe"
+Name: "{autodesktop}\HerBrowser"; Filename: "{app}\HerBrowser.exe"; Tasks: desktopicon
+[Tasks]
+Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительные значки:"
 [Run]
-Filename: "{app}\HerBrowser-1.8.5.exe"; Description: "Запустить HerBrowser"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\HerBrowser.exe"; Description: "Запустить HerBrowser"; Flags: nowait postinstall skipifsilent
