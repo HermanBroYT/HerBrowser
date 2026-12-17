@@ -1,5 +1,7 @@
-bin/
-obj/
-publish/
-installer/Output/
-.vs/
+.gradle/
+.idea/
+local.properties
+**/build/
+*.iml
+*.jks
+*.keystore
