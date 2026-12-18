@@ -18,29 +18,26 @@ android {
     signingConfigs {
         release {
             def ks = rootProject.file("herbrowser.jks")
-            def storePw = System.getenv("STORE_PASSWORD") ?: System.getenv("KEY_PASSWORD")
-            def keyPw = System.getenv("KEY_PASSWORD") ?: storePw
-            def alias = System.getenv("KEY_ALIAS") ?: "herbrowser"
-            if (ks.exists() && storePw && keyPw) {
-                storeFile ks
-                storePassword storePw
-                keyAlias alias
-                keyPassword keyPw
+            def storePw = System.getenv("STORE_PASSWORD")
+            def keyPw = System.getenv("KEY_PASSWORD")
+            def alias = System.getenv("KEY_ALIAS")
+            if (!ks.exists()) {
+                throw new GradleException("Release signing file herbrowser.jks is missing.")
             }
+            if (!storePw || !keyPw || !alias) {
+                throw new GradleException("Release signing secrets are missing. Configure STORE_PASSWORD, KEY_PASSWORD and KEY_ALIAS in GitHub Actions.")
+            }
+            storeFile ks
+            storePassword storePw
+            keyAlias alias
+            keyPassword keyPw
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            def ks = rootProject.file("herbrowser.jks")
-            def storePw = System.getenv("STORE_PASSWORD") ?: System.getenv("KEY_PASSWORD")
-            def keyPw = System.getenv("KEY_PASSWORD") ?: storePw
-            if (ks.exists() && storePw && keyPw) {
-                signingConfig signingConfigs.release
-            } else {
-                signingConfig signingConfigs.debug
-            }
+            signingConfig signingConfigs.release
         }
     }
 
