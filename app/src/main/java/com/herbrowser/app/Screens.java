@@ -56,6 +56,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.animation.DecelerateInterpolator;
 import android.view.View;
+import android.view.Window;
 import android.webkit.CookieManager;
 import android.webkit.MimeTypeMap;
 import android.webkit.URLUtil;
