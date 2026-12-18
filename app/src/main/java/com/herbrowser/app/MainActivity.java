@@ -5,6 +5,7 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.app.Dialog;
+import android.app.AlertDialog;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -662,15 +663,15 @@ public class MainActivity extends Screens {
             return;
         }
         final boolean[] never = {false};
-        builder().setTitle("Сайт " + host + " запрашивает " + what)
+        builder().setTitle(tr("Сайт ") + host + " запрашивает " + what)
                 .setMultiChoiceItems(new String[]{"Больше не спрашивать"}, never, (d, i, c) -> never[0] = c)
-                .setPositiveButton("Разрешить", (d, w) -> {
+                .setPositiveButton(tr("Разрешить"), (d, w) -> {
                     if (never[0]) saveSitePerm(host, kind, true);
                     pendingGrant = grant;
                     pendingDeny = deny;
                     ask(perms, 2);
                 })
-                .setNegativeButton("Запретить", (d, w) -> {
+                .setNegativeButton(tr("Запретить"), (d, w) -> {
                     if (never[0]) saveSitePerm(host, kind, false);
                     deny.run();
                 })
@@ -700,16 +701,16 @@ public class MainActivity extends Screens {
 
     void askNotify(final String host, final Tab t) {
         if (isFinishing()) return;
-        builder().setTitle("Уведомления")
-                .setMessage("Сайт " + host + " хочет показывать уведомления. Разрешить?")
-                .setPositiveButton("Разрешить", (d, w) -> {
+        builder().setTitle(tr("Уведомления"))
+                .setMessage(tr("Сайт ") + host + " хочет показывать уведомления. Разрешить?")
+                .setPositiveButton(tr("Разрешить"), (d, w) -> {
                     setSiteState(host, true);
                     if (Build.VERSION.SDK_INT >= 33 && !has("android.permission.POST_NOTIFICATIONS")) {
                         ask(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
                     }
                     resolvePerm(t, "granted");
                 })
-                .setNegativeButton("Запретить", (d, w) -> {
+                .setNegativeButton(tr("Запретить"), (d, w) -> {
                     setSiteState(host, false);
                     resolvePerm(t, "denied");
                 })
@@ -853,17 +854,17 @@ public class MainActivity extends Screens {
                 ? title : host.replace("www.", "");
         final Bitmap fav = cur.favicon;
         final boolean[] notif = {!"denied".equals(siteState(host))};
-        builder().setTitle("Главный экран (Домой)")
+        builder().setTitle(tr("Главный экран (Домой)"))
                 .setMultiChoiceItems(new String[]{"Уведомления от этого сайта"}, notif,
                         (d, i, checked) -> notif[0] = checked)
-                .setPositiveButton("Добавить", (d, w) -> {
+                .setPositiveButton(tr("Добавить"), (d, w) -> {
                     setSiteState(host, notif[0]);
                     if (notif[0] && Build.VERSION.SDK_INT >= 33 && !has("android.permission.POST_NOTIFICATIONS")) {
                         ask(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
                     }
                     pinShortcut(url, label, fav);
                 })
-                .setNegativeButton("Отмена", null)
+                .setNegativeButton(tr("Отмена"), null)
                 .show();
     }
 
@@ -931,7 +932,7 @@ public class MainActivity extends Screens {
         findBar.setPadding(dp(14), dp(4), dp(6), dp(4));
         findBar.setVisibility(View.GONE);
         findInput = new EditText(this);
-        findInput.setHint("Найти на странице");
+        findInput.setHint(tr("Найти на странице"));
         findInput.setSingleLine(true);
         findInput.setTextSize(15);
         findInput.setTextColor(text);
@@ -1079,7 +1080,7 @@ public class MainActivity extends Screens {
         }
 
         TextView logo = new TextView(this);
-        logo.setText("H\u2665");
+        logo.setText(tr("H\u2665"));
         logo.setTextSize(34);
         logo.setTypeface(null, Typeface.BOLD);
         logo.setTextColor(Color.WHITE);
@@ -1294,15 +1295,40 @@ public class MainActivity extends Screens {
         menu.setGravity(Gravity.CENTER);
         menu.setBackground(circle(dark ? soft : 0xFFE5D7FF));
 
-        b.addView(navItem(backBtn, 56, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
-        b.addView(navItem(fwdBtn, 56, "Вперёд", v -> doForward()), new LinearLayout.LayoutParams(0, WRAP, 1f));
-        b.addView(navItem(search, 64, "Поиск", v -> focusSearch()), new LinearLayout.LayoutParams(0, WRAP, 1f));
-        View tabsItem = navItem(tabsBox, 56, "Вкладки", v -> showTabs());
+        b.addView(navItem(backBtn, 76, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        View forwardItem = navItem(fwdBtn, 76, "Вперёд", v -> {
+            if ("alternate".equals(store.getStr("nav_forward", "default"))) focusSearch();
+            else doForward();
+        });
+        forwardItem.setOnLongClickListener(v -> { showNavButtonEditor("forward"); return true; });
+        b.addView(forwardItem, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        View searchItem = navItem(search, 80, "Поиск", v -> {
+            if ("alternate".equals(store.getStr("nav_search", "default"))) doForward();
+            else focusSearch();
+        });
+        searchItem.setOnLongClickListener(v -> { showNavButtonEditor("search"); return true; });
+        b.addView(searchItem, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        View tabsItem = navItem(tabsBox, 76, "Вкладки", v -> showTabs());
         tabsItem.setOnLongClickListener(v -> { newTab(false); return true; });
         b.addView(tabsItem, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        b.addView(navItem(menu, 56, "Меню", v -> showMenu()), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        b.addView(navItem(menu, 76, "Меню", v -> showMenu()), new LinearLayout.LayoutParams(0, WRAP, 1f));
         b.setLayoutParams(outer);
         return b;
+    }
+
+    /** Редактор доступен только для кнопок «Вперёд» и «Поиск» по долгому нажатию. */
+    void showNavButtonEditor(String key) {
+        final String[] choices = key.equals("forward")
+                ? new String[]{"Стандартное действие: Вперёд", "Открыть поиск"}
+                : new String[]{"Стандартное действие: Поиск", "Перейти вперёд"};
+        new AlertDialog.Builder(this)
+                .setTitle(key.equals("forward") ? "Настройка кнопки «Вперёд»" : "Настройка кнопки «Поиск»")
+                .setItems(choices, (d, which) -> {
+                    store.setStr("nav_" + key, which == 0 ? "default" : "alternate");
+                    toast("Настройка сохранена");
+                })
+                .setNegativeButton(tr("Отмена"), null)
+                .show();
     }
 
     View navItem(View icon, int sizeDp, String label, View.OnClickListener l) {
@@ -1671,7 +1697,7 @@ public class MainActivity extends Screens {
         }
         content.setAlpha(0.3f);
         content.animate().alpha(1f).setDuration(ms(240)).start();
-        homeSearch.setText("");
+        homeSearch.setText(tr(""));
         findBar.setVisibility(View.GONE);
         String u = t.web.getUrl();
         if (u == null) u = t.lastUrl;
@@ -1804,7 +1830,7 @@ public class MainActivity extends Screens {
     void showFind() {
         if (cur.home) return;
         findBar.setVisibility(View.VISIBLE);
-        findInput.setText("");
+        findInput.setText(tr(""));
         findInput.requestFocus();
         showKb(findInput);
     }
@@ -1955,12 +1981,12 @@ public class MainActivity extends Screens {
         }
         if (!notifEnabled()) {
             notifWasOff = true;
-            notifText.setText("У вас не будет уведомлений, если вы не включите. Чтобы включить, разрешите уведомления.");
+            notifText.setText(tr("У вас не будет уведомлений, если вы не включите. Чтобы включить, разрешите уведомления."));
             notifBtn.setVisibility(View.VISIBLE);
             showBanner();
         } else if (notifWasOff) {
             notifWasOff = false;
-            notifText.setText("Теперь вы разрешили уведомления, теперь вам будут приходить уведомления в приложении.");
+            notifText.setText(tr("Теперь вы разрешили уведомления, теперь вам будут приходить уведомления в приложении."));
             notifBtn.setVisibility(View.GONE);
             showBanner();
             ui.postDelayed(() -> {
@@ -2077,12 +2103,12 @@ public class MainActivity extends Screens {
         }
         String provider = store.getStr("weather_provider", "yandex");
         if ("custom".equals(provider)) {
-            weatherChip.setText("\\u2601 Открыть погоду");
+            weatherChip.setText(tr("\\u2601 Открыть погоду"));
             return;
         }
         Location loc = lastLocation();
         if (loc == null) {
-            weatherChip.setText("\\u2601 Нужно местоположение");
+            weatherChip.setText(tr("\\u2601 Нужно местоположение"));
             return;
         }
         final double lat = loc.getLatitude();
@@ -2135,9 +2161,9 @@ public class MainActivity extends Screens {
     }
 
     void showBlocked() {
-        builder().setTitle("\uD83D\uDEAB Сайт заблокирован")
-                .setMessage("Родители запретили заходить на этот сайт.")
-                .setPositiveButton("Понятно", null)
+        builder().setTitle(tr("\uD83D\uDEAB Сайт заблокирован"))
+                .setMessage(tr("Родители запретили заходить на этот сайт."))
+                .setPositiveButton(tr("Понятно"), null)
                 .show();
     }
 
@@ -2209,18 +2235,18 @@ public class MainActivity extends Screens {
         String u = cur.web.getUrl();
         if (u == null) u = cur.lastUrl;
         boolean bad = isHttp(u);
-        shieldChip.setText("Защита сайтов  " + (bad ? "\uD83D\uDEAB" : "\u2705"));
+        shieldChip.setText(tr("Защита сайтов  ") + (bad ? "\uD83D\uDEAB" : "\u2705"));
         shieldChip.setBackground(box(bad ? (dark ? 0xFF5A2530 : 0xFFFFE0E3) : soft, 12));
         rip(shieldChip, 12);
     }
 
     void warnInsecure(final String u) {
         final String host = hostOf(u);
-        builder().setTitle("\uD83D\uDEAB Небезопасный сайт")
-                .setMessage("Сайт " + host + " не использует защищённое соединение (HTTP). "
+        builder().setTitle(tr("\uD83D\uDEAB Небезопасный сайт"))
+                .setMessage(tr("Сайт ") + host + " не использует защищённое соединение (HTTP). "
                         + "Данные могут перехватить, могут быть злоумышленники.")
-                .setPositiveButton("Перейти на страницу (рекомендую)", (d, w) -> go("https://" + u.substring(7)))
-                .setNegativeButton("Рискнуть для проверки (не советую)", (d, w) -> {
+                .setPositiveButton(tr("Перейти на страницу (рекомендую)"), (d, w) -> go("https://" + u.substring(7)))
+                .setNegativeButton(tr("Рискнуть для проверки (не советую)"), (d, w) -> {
                     trustedHttp.add(host);
                     go(u);
                 })
@@ -2246,10 +2272,10 @@ public class MainActivity extends Screens {
                     + (c != null ? "\nСертификат: " + certName(c.getIssuedTo())
                     + "\nВыдал: " + certName(c.getIssuedBy()) : "");
         }
-        builder().setTitle("Защита сайтов")
+        builder().setTitle(tr("Защита сайтов"))
                 .setMessage(msg + "\n\n" + u)
-                .setPositiveButton("Копировать ссылку", (d, w) -> copy(u))
-                .setNegativeButton("Закрыть", null)
+                .setPositiveButton(tr("Копировать ссылку"), (d, w) -> copy(u))
+                .setNegativeButton(tr("Закрыть"), null)
                 .show();
     }
 

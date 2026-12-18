@@ -72,7 +72,28 @@ abstract class Base extends Activity {
         super.attachBaseContext(newBase.createConfigurationContext(config));
     }
 
-    static final String VERSION = "1.8.6";
+    /** Russian-to-English UI dictionary used when English is selected. */
+    String tr(String value) {
+        if (value == null || !"en-US".equals(getSharedPreferences("herbrowser", MODE_PRIVATE).getString("app_language", "ru"))) return value;
+        String[][] pairs = {
+            {"Настройки","Settings"},{"Оформление","Appearance"},{"Память","Storage"},{"Уведомления сайтов","Website notifications"},{"Экономия аккумулятора","Battery saver"},{"Погода","Weather"},{"Безопасность","Security"},{"Язык","Language"},{"О приложении","About"},
+            {"Тема и свои цвета","Theme and custom colors"},{"Кэш и сохранённые данные","Cache and saved data"},{"Сайты и мессенджеры","Websites and messengers"},{"Включать при низком заряде","Enable at low battery"},{"Яндекс.Погода слева вверху","Yandex Weather at the top left"},{"Родительский контроль, защита, установки","Parental controls, protection and installs"},{"Русский и English (United States)","Russian and English (United States)"},{"Версия и сведения","Version and information"},
+            {"Назад","Back"},{"Вперёд","Forward"},{"Поиск","Search"},{"Вкладки","Tabs"},{"Меню","Menu"},{"Главный экран (Домой)","Home screen"},{"Новая вкладка","New tab"},{"Закладки","Bookmarks"},{"История","History"},{"Загрузки","Downloads"},{"Пароли","Passwords"},{"Сохранённые пароли","Saved passwords"},{"Сохранённые страницы","Saved pages"},{"Избранное","Favorites"},
+            {"Да","Yes"},{"Нет","No"},{"Отмена","Cancel"},{"Готово","Done"},{"Сохранить","Save"},{"Сохранить и проверить","Save and check"},{"Удалить","Delete"},{"Очистить","Clear"},{"Очистить историю","Clear history"},{"Очистить историю?","Clear history?"},{"Очистить кэш","Clear cache"},{"Понятно","Got it"},{"Продолжить","Continue"},{"Пропустить","Skip"},{"Повторить","Retry"},{"Проверить ещё раз","Check again"},{"Открыть","Open"},{"Скрыть","Hide"},{"Показать","Show"},{"Копировать","Copy"},{"Скопировано","Copied"},{"Поделиться","Share"},
+            {"Оформление, безопасность, погода","Appearance, security and weather"},{"Основной цвет","Primary color"},{"Цвет фона","Background color"},{"Выбрать цвет","Choose color"},{"Выбор цвета","Color picker"},{"Сбросить цвета","Reset colors"},{"Светлая","Light"},{"Тёмная","Dark"},{"Системная","System"},{"Режим","Mode"},{"Красный","Red"},{"Оранжевый","Orange"},{"Жёлтый","Yellow"},{"Зелёный","Green"},{"Бирюзовый","Turquoise"},{"Синий","Blue"},{"Фиолетовый","Purple"},{"Розовый","Pink"},{"Белый","White"},{"Чёрный","Black"},{"Серый","Gray"},{"Голубой","Light blue"},{"Мятный","Mint"},{"Бежевый","Beige"},{"Коричневый","Brown"},{"Индиго","Indigo"},{"Сиреневый","Lilac"},
+            {"Изменить язык?","Change language?"},{"🌐  Язык HerBrowser","🌐  HerBrowser language"},{"Вы точно хотите, чтобы язык изменился?\nHerBrowser перезапустится и применит выбранный язык.","Are you sure you want to change the language?\nHerBrowser will restart and apply the selected language."},{"Русский","Russian"},{"🇷🇺  Русский","🇷🇺  Russian"},{"🇺🇸  English (United States)","🇺🇸  English (United States)"},
+            {"Безопасность","Security"},{"Родительский контроль","Parental controls"},{"Запретить ребёнку","Child restrictions"},{"Запрещённые сайты","Blocked websites"},{"Кто вы","Who are you?"},{"Мама","Mother"},{"Папа","Father"},{"Родитель","Parent"},{"Ваше имя","Your name"},{"Укажите ваше имя","Enter your name"},{"Возраст: ","Age: "},{"Выбрать дату рождения","Choose date of birth"},{"▦  Дата рождения ребёнка (необязательно)","▦  Child's date of birth (optional)"},{"Добавить сайт в запрещённые","Add website to blocklist"},{"Адрес сайта, например example.com","Website address, e.g. example.com"},{"Очистить историю браузера","Clear browser history"},{"Удалять установки (загрузки)","Delete installations (downloads)"},{"Удалять пароли","Delete passwords"},{"Запретить создание приватных вкладок","Block private tabs"},{"Запретить установку APK-файлов без разрешения родителя","Require parental approval to install APK files"},{"Установка запрещена родительским контролем","Installation blocked by parental controls"},{"Установите PIN-код родителя","Set parent PIN"},{"Введите PIN-код","Enter PIN"},{"Придумайте PIN-код (4–8 цифр)","Create a PIN (4–8 digits)"},{"Повторите PIN-код","Confirm PIN"},{"Неверный PIN-код","Incorrect PIN"},{"PIN-код установлен","PIN set"},{"PIN-коды не совпадают","PINs do not match"},{"PIN-код должен быть из 4–8 цифр","PIN must contain 4–8 digits"},
+            {"Нужна блокировка экрана","Screen lock required"},{"Вход по блокировке экрана телефона","Use your phone's screen lock"},{"Защита приложений паролем","Protect app with a password"},{"Защита приложения выключена","App protection is off"},{"Защита включена: при входе нужна блокировка экрана","Protection enabled: screen lock required at launch"},{"Подтвердите блокировку экрана","Confirm screen lock"},{"Подтвердите, что это вы","Confirm it's you"},{"Показать пароль","Show password"},{"Копировать пароль","Copy password"},{"Копировать имя","Copy username"},{"Удалить пароль?","Delete password?"},{"Пароль открыт","Password revealed"},{"Пароль сохранён","Password saved"},{"Добавление нового пароля","Add new password"},{"Сохраните данные для быстрого входа","Save your details for quick sign-in"},{"Имя пользователя","Username"},{"Введите сайт и пароль","Enter website and password"},
+            {"Загрузка","Download"},{"Загрузка началась","Download started"},{"Загружено ","Downloaded "},{"Ошибка загрузки","Download error"},{"Файл недоступен","File unavailable"},{"Файл ещё не загружен или удалён","File has not been downloaded or was deleted"},{"⚠️ Проверьте APK перед установкой","⚠️ Check the APK before installing"},{"Проверяем пакет и запускаем установщик…","Checking package and starting installer…"},{"Не устанавливать","Do not install"},{"Ограничение действует внутри HerBrowser. Разрешение Android на установку приложений управляется отдельно в настройках устройства.","This restriction applies inside HerBrowser. Android's permission to install apps is managed separately in device settings."},{"Устанавливайте приложения только из источников, которым доверяете. HerBrowser не является антивирусом и не может гарантировать, что файл безопасен. Android и Google Play Protect могут выполнить дополнительную проверку.","Only install apps from sources you trust. HerBrowser is not an antivirus and cannot guarantee that a file is safe. Android and Google Play Protect may perform additional checks."},
+            {"Обновление HerBrowser","HerBrowser update"},{"Обновить приложение","Update app"},{"Обновить","Update"},{"Доступна новая версия: ","A new version is available: "},{"Загрузка обновления… ","Downloading update… "},{"Не удалось загрузить обновление","Could not download update"},{"Не удалось обновить приложение","Could not update app"},{"HerBrowser успешно обновлён","HerBrowser updated successfully"},{"Версия ","Version "},{"Проверяем соединение…","Checking connection…"},{"Нет подключения к интернету, включите Wi-Fi или мобильный интернет","No internet connection. Turn on Wi-Fi or mobile data."},{"Не удалось загрузить страницу. Проверьте адрес и попробуйте ещё раз","Could not load page. Check the address and try again"},{"Введите адрес или поисковый запрос","Enter an address or search query"},{"Введите адрес сайта, например example.com","Enter a website address, e.g. example.com"},{"Введите корректную ссылку","Enter a valid link"},{"Ничего не найдено","Nothing found"},{"Нет открытых вкладок","No open tabs"},{"Приватная вкладка: история не сохраняется","Private tab: history is not saved"},{"Приватных вкладок нет","No private tabs"},
+            {"Открыть в новой вкладке","Open in new tab"},{"Открыть в приложении","Open in app"},{"Найти на странице","Find on page"},{"Перевести","Translate"},{"Показать оригинал","Show original"},{"Режим чтения","Reading mode"},{"Версия для ПК","Desktop site"},{"Версия для ПК включена","Desktop site enabled"},{"Мобильная версия включена","Mobile site enabled"},{"Добавить ссылку","Add link"},{"Добавить страницу в закладки","Add page to bookmarks"},{"Добавлено в закладки","Added to bookmarks"},{"Удалено из закладок","Removed from bookmarks"},{"Уже в закладках","Already bookmarked"},{"Закрыть вкладки","Close tabs"},{"Закрыть все","Close all"},{"Закрыть","Close"},
+            {"Добро пожаловать!","Welcome!"},{"Добро пожаловать в HerBrowser! Браузер для комфортной работы, поиска и просмотра любимых сайтов.","Welcome to HerBrowser! A browser for comfortable browsing, searching and viewing your favorite websites."},{"♡  Приятного просмотра!  ♥","♡  Enjoy browsing!  ♥"},{"Быстрый. Удобный. Для тебя.","Fast. Convenient. Made for you."},{"Куда сохранять загрузки","Where to save downloads"},{"Выбрать папку","Choose folder"},{"Стандартные папки","Default folders"},{"Сохранено: стандартные папки","Saved: default folders"},{"Сохранено: новые загрузки будут появляться в выбранной папке","Saved: new downloads will appear in the selected folder"},{"Настройки загрузок","Download settings"},{"Память телефона","Phone storage"},{"Кэш очищен. При следующем запуске появится приветствие","Cache cleared. The welcome screen will appear on next launch"},{"Список пуст","The list is empty"},{"Пока пусто","Nothing here yet"},{"Сайт","Website"},{"Адрес","Address"},{"Имя пользователя","Username"},{"Пароль","Password"},{"Включить","Enable"},{"Выключить","Disable"},{"Включена","Enabled"},{"Выключена","Disabled"},{"Разрешить","Allow"},{"Запретить","Block"},{"Нужно разрешение","Permission required"},{"Откройте настройки телефона","Open phone settings"},{"Разрешения","Permissions"},{"Камера","Camera"},{"Микрофон","Microphone"},{"Местоположение","Location"},{"Сканировать QR-код","Scan QR code"},{"QR-код","QR code"},{"Камера недоступна","Camera unavailable"},{"Голосовой ввод недоступен на этом телефоне","Voice input is unavailable on this phone"},{"Сегодня","Today"},{"Вчера","Yesterday"},{"Ранее","Earlier"}
+        };
+        for (String[] pair : pairs) if (pair[0].equals(value)) return pair[1];
+        return value;
+    }
+
+    static final String VERSION = "1.8.7";
     static final int PINK = 0xFFE0409A;
     static final int VIOLET = 0xFF8B3FE8;
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -193,14 +214,14 @@ abstract class Base extends Activity {
 
     TextView tv(String s, int sp, int color) {
         TextView t = new TextView(this);
-        t.setText(s);
+        t.setText(tr(s));
         t.setTextSize(sp);
         t.setTextColor(color);
         return t;
     }
 
     void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, tr(s), Toast.LENGTH_SHORT).show();
     }
 
     void copy(String s) {
@@ -226,7 +247,7 @@ abstract class Base extends Activity {
     }
     EditText modernField(String hint, int inputType) {
         EditText e = new EditText(this); e.setSingleLine(true); e.setTextSize(15);
-        e.setTextColor(Color.WHITE); e.setHintTextColor(0xCCDFC7F5); e.setHint(hint);
+        e.setTextColor(Color.WHITE); e.setHintTextColor(0xCCDFC7F5); e.setHint(tr(hint));
         e.setInputType(inputType); e.setPadding(dp(16),dp(10),dp(16),dp(10));
         GradientDrawable gd = new GradientDrawable(); gd.setColor(0x334D00A0);
         gd.setCornerRadius(dp(18)); gd.setStroke(dp(1),0xAAAD63F4); e.setBackground(gd); return e;
@@ -265,9 +286,9 @@ abstract class Base extends Activity {
     }
 
     void confirm(String msg, final Runnable yes) {
-        builder().setMessage(msg)
-                .setPositiveButton("Да", (d, w) -> yes.run())
-                .setNegativeButton("Нет", null)
+        builder().setMessage(tr(msg))
+                .setPositiveButton(tr("Да"), (d, w) -> yes.run())
+                .setNegativeButton(tr("Нет"), null)
                 .show();
     }
 
@@ -534,7 +555,7 @@ abstract class Base extends Activity {
             return false;
         }
         if (!"1".equals(store.getStr("pc_on", "0")) || !pinSet()) return false;
-        return a >= 0 && a < 18;
+        return a < 0 || a < 18;
     }
 
     boolean pcBlocks(String k) {

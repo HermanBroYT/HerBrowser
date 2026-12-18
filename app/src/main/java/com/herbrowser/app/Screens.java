@@ -123,7 +123,7 @@ abstract class Screens extends Base {
         String current = store.getStr("app_language", "ru");
         int selected = "en-US".equals(current) ? 1 : 0;
         new AlertDialog.Builder(this)
-                .setTitle("🌐  Язык HerBrowser")
+                .setTitle(tr("🌐  Язык HerBrowser"))
                 .setSingleChoiceItems(labels, selected, (dialog, which) -> {
                     dialog.dismiss();
                     String chosen = values[which];
@@ -141,7 +141,7 @@ abstract class Screens extends Base {
                                 finish();
                             }, "Нет", () -> showLanguageSettings());
                 })
-                .setNegativeButton("Отмена", null)
+                .setNegativeButton(tr("Отмена"), null)
                 .show();
     }
 
@@ -671,7 +671,7 @@ abstract class Screens extends Base {
         body.addView(hint, hp);
 
         EditText editor = new EditText(this);
-        editor.setHint("Начните писать здесь...");
+        editor.setHint(tr("Начните писать здесь..."));
         editor.setTextColor(text);
         editor.setHintTextColor(sub);
         editor.setTextSize(17);
@@ -792,7 +792,7 @@ abstract class Screens extends Base {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         final EditText q = new EditText(this);
-        q.setHint("Поиск");
+        q.setHint(tr("Поиск"));
         q.setSingleLine(true);
         q.setTextSize(15);
         q.setTextColor(text);
@@ -974,21 +974,20 @@ abstract class Screens extends Base {
 
     /** Email (имя пользователя) виден всегда, пароль скрыт: показать его можно после проверки блокировки экрана. */
     void showPassword(final String[] it) {
-        builder().setTitle(it[0])
-                .setMessage("Email / имя пользователя: " + (it[1].isEmpty() ? "\u2014" : it[1])
-                        + "\nПароль: \u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
-                        + (deviceSecure() ? "" : "\n\nЧтобы увидеть пароль, включите блокировку экрана в настройках телефона."))
-                .setPositiveButton("Показать пароль", (d, w) -> requirePassLock(() -> showPasswordNow(it)))
-                .setNegativeButton("Закрыть", null)
-                .show();
+        modernDialog("🔐", "Защищённый пароль",
+                "✦  " + it[0] + "\\n\\nИмя пользователя: " + (it[1].isEmpty() ? "—" : it[1])
+                        + "\\nПароль: ••••••••"
+                        + (deviceSecure() ? "" : "\\n\\nВключите блокировку экрана телефона, чтобы просмотреть пароль."),
+                null, "Показать", () -> requirePassLock(() -> showPasswordNow(it)),
+                "Закрыть", null);
     }
 
     void showPasswordNow(final String[] it) {
-        builder().setTitle(it[0])
-                .setMessage("Имя пользователя: " + it[1] + "\nПароль: " + it[2])
-                .setPositiveButton("Копировать пароль", (d, w) -> copy(it[2]))
-                .setNegativeButton("Закрыть", null)
-                .show();
+        modernDialog("✨", "Пароль открыт",
+                "✦  " + it[0] + "\\n\\nИмя пользователя: " + (it[1].isEmpty() ? "—" : it[1])
+                        + "\\nПароль: " + it[2]
+                        + "\\n\\nНе показывайте пароль посторонним.",
+                null, "Копировать пароль", () -> copy(it[2]), "Скрыть", null);
     }
 
     // ---------------------------------------------------------------- куда сохранять загрузки
@@ -1122,7 +1121,7 @@ abstract class Screens extends Base {
             @Override
             public void onProgressChanged(SeekBar s, int p, boolean user) {
                 pct[0] = p + 1;
-                pl.setText("Включать при заряде: " + pct[0] + "%");
+                pl.setText(tr("Включать при заряде: ") + pct[0] + "%");
             }
 
             @Override
@@ -1141,7 +1140,7 @@ abstract class Screens extends Base {
         body.addView(featuresTitle, ftp);
 
         CheckBox readingBox = new CheckBox(this);
-        readingBox.setText("Режим чтения");
+        readingBox.setText(tr("Режим чтения"));
         readingBox.setTextColor(text);
         readingBox.setButtonTintList(ColorStateList.valueOf(brand));
         readingBox.setChecked(reading[0]);
@@ -1149,7 +1148,7 @@ abstract class Screens extends Base {
         body.addView(readingBox);
 
         CheckBox webMotionBox = new CheckBox(this);
-        webMotionBox.setText("Плавная анимация элементов веб-страниц");
+        webMotionBox.setText(tr("Плавная анимация элементов веб-страниц"));
         webMotionBox.setTextColor(text);
         webMotionBox.setButtonTintList(ColorStateList.valueOf(brand));
         webMotionBox.setChecked(webMotion[0]);
@@ -1157,7 +1156,7 @@ abstract class Screens extends Base {
         body.addView(webMotionBox);
 
         CheckBox uiMotionBox = new CheckBox(this);
-        uiMotionBox.setText("Анимации интерфейса приложения");
+        uiMotionBox.setText(tr("Анимации интерфейса приложения"));
         uiMotionBox.setTextColor(text);
         uiMotionBox.setButtonTintList(ColorStateList.valueOf(brand));
         uiMotionBox.setChecked(uiMotion[0]);
@@ -1240,16 +1239,16 @@ abstract class Screens extends Base {
     }
 
     void needScreenLockDialog(String what) {
-        builder().setTitle("Нужна блокировка экрана")
-                .setMessage("Чтобы " + what + ", включите блокировку экрана (PIN-код, графический ключ или пароль) в настройках телефона.")
-                .setPositiveButton("Открыть настройки", (d, w) -> {
+        builder().setTitle(tr("Нужна блокировка экрана"))
+                .setMessage(tr("Чтобы ") + what + ", включите блокировку экрана (PIN-код, графический ключ или пароль) в настройках телефона.")
+                .setPositiveButton(tr("Открыть настройки"), (d, w) -> {
                     try {
                         startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
                     } catch (Exception e) {
                         toast("Откройте настройки телефона");
                     }
                 })
-                .setNegativeButton("Отмена", null)
+                .setNegativeButton(tr("Отмена"), null)
                 .show();
     }
 
@@ -1369,6 +1368,7 @@ abstract class Screens extends Base {
         final boolean[] bd = {pcBlocks("dl")};
         final boolean[] bp = {pcBlocks("pw")};
         final boolean[] bpriv = {"1".equals(store.getStr("pc_blk_priv", "0"))};
+        final boolean[] bins = {"1".equals(store.getStr("pc_blk_install", "0"))};
         final int nowYear = Calendar.getInstance().get(Calendar.YEAR);
 
         LinearLayout body = new LinearLayout(this);
@@ -1414,7 +1414,7 @@ abstract class Screens extends Base {
         paintRole.run();
 
         final EditText nameF = new EditText(this);
-        nameF.setHint("Ваше имя");
+        nameF.setHint(tr("Ваше имя"));
         nameF.setSingleLine(true);
         nameF.setTextColor(text);
         nameF.setHintTextColor(sub);
@@ -1425,7 +1425,7 @@ abstract class Screens extends Base {
         nfp.topMargin = dp(8);
         body.addView(nameF, nfp);
 
-        TextView yl = tv("▦  Дата рождения ребёнка (обязательно)", 16, text);
+        TextView yl = tv("▦  Дата рождения ребёнка (необязательно)", 16, text);
         yl.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams(WRAP, WRAP);
         ylp.topMargin = dp(18);
@@ -1453,7 +1453,7 @@ abstract class Screens extends Base {
             }
             DatePickerDialog dp = new DatePickerDialog(this, (view, yy, mm, ddd) -> {
                 dob[0] = String.format(Locale.US, "%04d-%02d-%02d", yy, mm + 1, ddd);
-                dobBtn.setText("▣  " + dobLabel(dob[0]));
+                dobBtn.setText(tr("▣  ") + dobLabel(dob[0]));
                 modeTv.setText(modeLabel(dob[0]));
             }, yy0, mm0, dd0);
             dp.getDatePicker().setMaxDate(System.currentTimeMillis());
@@ -1474,6 +1474,8 @@ abstract class Screens extends Base {
         body.addView(checkRow("Удалять установки (загрузки)", bd));
         body.addView(checkRow("Удалять пароли", bp));
         body.addView(checkRow("Запретить создание приватных вкладок", bpriv));
+        body.addView(checkRow("Запретить установку APK-файлов без разрешения родителя", bins));
+        body.addView(tv("Ограничение действует внутри HerBrowser. Разрешение Android на установку приложений управляется отдельно в настройках устройства.", 12, sub));
 
         long pendingPinRemoval = 0L;
         try { pendingPinRemoval = Long.parseLong(store.getStr("pc_pin_delete_at", "0")); } catch (Exception ignored) { }
@@ -1509,7 +1511,7 @@ abstract class Screens extends Base {
         sites.setOrientation(LinearLayout.VERTICAL);
         body.addView(sites);
         final EditText addSite = new EditText(this);
-        addSite.setHint("Адрес сайта, например example.com");
+        addSite.setHint(tr("Адрес сайта, например example.com"));
         addSite.setSingleLine(true);
         addSite.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         addSite.setTextColor(text);
@@ -1558,7 +1560,7 @@ abstract class Screens extends Base {
                 }
             }
             store.append("pc_sites", new String[]{h});
-            addSite.setText("");
+            addSite.setText(tr(""));
             renderSites[0].run();
         }));
 
@@ -1583,10 +1585,6 @@ abstract class Screens extends Base {
         body.addView(bigButton("Сохранить", () -> {
             int age = ageOf(dob[0]);
             String nm = nameF.getText().toString().trim();
-            if (on[0] && age < 0) {
-                toast("Укажите дату рождения ребёнка");
-                return;
-            }
             if (on[0] && nm.isEmpty()) {
                 toast("Укажите ваше имя");
                 return;
@@ -1611,6 +1609,7 @@ abstract class Screens extends Base {
             store.setStr("pc_blk_dl", bd[0] ? "1" : "0");
             store.setStr("pc_blk_pw", bp[0] ? "1" : "0");
             store.setStr("pc_blk_priv", bpriv[0] ? "1" : "0");
+            store.setStr("pc_blk_install", bins[0] ? "1" : "0");
             if (age >= 18) {
                 store.setStr("pc_on", "0");
                 store.setStr("pc_hash", "");
@@ -1662,7 +1661,7 @@ abstract class Screens extends Base {
         }
         body.addView(rg);
         final EditText url = new EditText(this);
-        url.setHint("Ссылка на сайт погоды (https://...)");
+        url.setHint(tr("Ссылка на сайт погоды (https://...)"));
         url.setSingleLine(true);
         url.setTextColor(text);
         url.setHintTextColor(sub);
@@ -1673,7 +1672,7 @@ abstract class Screens extends Base {
         up.topMargin = dp(12);
         body.addView(url, up);
         final EditText key = new EditText(this);
-        key.setHint("API-ключ Яндекс.Погоды (необязательно)");
+        key.setHint(tr("API-ключ Яндекс.Погоды (необязательно)"));
         key.setSingleLine(true);
         key.setTextColor(text);
         key.setHintTextColor(sub);
@@ -1841,17 +1840,17 @@ abstract class Screens extends Base {
             go(t.trim());
             return;
         }
-        builder().setTitle("QR-код")
+        builder().setTitle(tr("QR-код"))
                 .setMessage(t)
-                .setPositiveButton("Перейти на страницу", (d, w) -> go(t))
-                .setNeutralButton("Открыть в приложении", (d, w) -> {
+                .setPositiveButton(tr("Перейти на страницу"), (d, w) -> go(t))
+                .setNeutralButton(tr("Открыть в приложении"), (d, w) -> {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(t)));
                     } catch (Exception e) {
                         toast("Нет приложения для этой ссылки");
                     }
                 })
-                .setNegativeButton("Копировать", (d, w) -> copy(t))
+                .setNegativeButton(tr("Копировать"), (d, w) -> copy(t))
                 .show();
     }
 
@@ -1894,7 +1893,7 @@ abstract class Screens extends Base {
         if (repo.isEmpty()) {
             holder.addView(tv("Чтобы проверять обновления, укажите репозиторий GitHub (владелец/название):", 13, sub));
             final EditText in = new EditText(this);
-            in.setHint("например, ivan/HerBrowser");
+            in.setHint(tr("например, ivan/HerBrowser"));
             in.setSingleLine(true);
             in.setTextColor(text);
             in.setHintTextColor(sub);
@@ -2028,11 +2027,11 @@ abstract class Screens extends Base {
                             final int pct = (int)Math.min(100, done * 100 / total);
                             ui.post(() -> {
                                 bar.setProgress(pct);
-                                status.setText("Загрузка обновления… " + pct + "%");
+                                status.setText(tr("Загрузка обновления… ") + pct + "%");
                             });
                         } else {
                             final String size = fmtSize(done);
-                            ui.post(() -> status.setText("Загружено " + size));
+                            ui.post(() -> status.setText(tr("Загружено ") + size));
                         }
                     }
                     out.flush();
@@ -2054,7 +2053,7 @@ abstract class Screens extends Base {
                             null, "Повторить", () -> startUpdate(url), "Закрыть", null);
                     return;
                 }
-                status.setText("Проверяем пакет и запускаем установщик…");
+                status.setText(tr("Проверяем пакет и запускаем установщик…"));
                 bar.setProgress(100);
                 try {
                     installUpdatePackage(apk);
@@ -2318,10 +2317,10 @@ abstract class Screens extends Base {
     void openEntry(final String[] it) {
         String ex = extOf(it[0]);
         if (ex.equals("html") || ex.equals("htm")) {
-            builder().setTitle("\uD83D\uDEAB Файл HTML может быть опасным")
-                    .setMessage("Такие файлы могут содержать вредоносные страницы, могут быть злоумышленники.")
-                    .setPositiveButton("Не открывать (рекомендую)", null)
-                    .setNegativeButton("Рискнуть для проверки (не советую)", (d, w) -> openEntryNow(it))
+            builder().setTitle(tr("\uD83D\uDEAB Файл HTML может быть опасным"))
+                    .setMessage(tr("Такие файлы могут содержать вредоносные страницы, могут быть злоумышленники."))
+                    .setPositiveButton(tr("Не открывать (рекомендую)"), null)
+                    .setNegativeButton(tr("Рискнуть для проверки (не советую)"), (d, w) -> openEntryNow(it))
                     .show();
             return;
         }
@@ -2329,6 +2328,24 @@ abstract class Screens extends Base {
     }
 
     void openEntryNow(String[] it) {
+        String k = kindOf(it);
+        if (APK_MIME.equals(mimeFromName(it[0]))) {
+            if (pcActive() && pcBlocks("install")) {
+                toast("Установка запрещена родительским контролем");
+                return;
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle(tr("⚠️ Проверьте APK перед установкой"))
+                    .setMessage(tr("Устанавливайте приложения только из источников, которым доверяете. HerBrowser не является антивирусом и не может гарантировать, что файл безопасен. Android и Google Play Protect могут выполнить дополнительную проверку."))
+                    .setPositiveButton(tr("Продолжить к проверке Android"), (d, w) -> launchEntryAfterWarning(it))
+                    .setNegativeButton(tr("Не устанавливать"), null)
+                    .show();
+            return;
+        }
+        launchEntryAfterWarning(it);
+    }
+
+    void launchEntryAfterWarning(String[] it) {
         String k = kindOf(it);
         String mime = mimeFromName(it[0]);
         Uri u;
