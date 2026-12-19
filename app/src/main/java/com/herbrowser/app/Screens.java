@@ -508,7 +508,8 @@ abstract class Screens extends Base {
                 t.thumb = null;
             }
             wipe(getCacheDir());
-            toast("Кэш очищен. При следующем запуске появится приветствие");
+            store.setStr("intro_seen_" + VERSION, "0");
+            toast(tr("Очистить кэш. Видео приветствия будет показано при следующем запуске."));
         }));
         body.addView(bigButton("Сбросить запомненные разрешения сайтов", () -> {
             store.clear("sitePerm");
@@ -765,7 +766,6 @@ abstract class Screens extends Base {
         LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(MATCH, WRAP);
         up.topMargin = dp(16);
         body.addView(upd, up);
-        addHerBrowser18Gallery(body);
         screen("О приложении", body, true);
         checkUpdate(upd);
     }

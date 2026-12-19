@@ -153,8 +153,8 @@ public class MainActivity extends Screens {
         restoreTabs();
         handleIntent(getIntent());
         checkSaver(false);
-        if (!"1".equals(store.getStr("intro_seen", "0"))) {
-            store.setStr("intro_seen", "1");
+        if (!"1".equals(store.getStr("intro_seen_" + VERSION, "0"))) {
+            store.setStr("intro_seen_" + VERSION, "1");
             welcomePending = true;
             mainRoot.setVisibility(View.INVISIBLE);
             showIntroVideo();
@@ -1273,27 +1273,27 @@ public class MainActivity extends Screens {
     View buildBottomBar() {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(box(dark ? card : 0xFFF9F6FF, 48));
-        b.setPadding(dp(8), dp(8), dp(8), dp(8));
+        b.setBackground(box(dark ? 0xFF242236 : 0xFFF4F0FC, 28));
+        b.setPadding(dp(7), dp(6), dp(7), dp(6));
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(MATCH, WRAP);
         outer.setMargins(dp(12), dp(5), dp(12), dp(8));
 
         backBtn = new Ico(this, Ico.LEFT, accent);
-        backBtn.setBackground(circle(dark ? soft : 0xFFE5D7FF));
+        backBtn.setBackground(box(dark ? 0xFF39354F : 0xFFE9E2FA, 18));
         fwdBtn = new Ico(this, Ico.RIGHT, accent);
-        fwdBtn.setBackground(circle(dark ? soft : 0xFFE5D7FF));
+        fwdBtn.setBackground(box(dark ? 0xFF39354F : 0xFFE9E2FA, 18));
         TextView search = tv("\uD83D\uDD0D", 27, accent);
         search.setGravity(Gravity.CENTER);
-        search.setBackground(circle(dark ? soft : 0xFFE5D7FF));
+        search.setBackground(box(dark ? 0xFF39354F : 0xFFE9E2FA, 18));
         tabsBox = tv("1", 20, accent);
         tabsBox.setTypeface(null, Typeface.BOLD);
         tabsBox.setGravity(Gravity.CENTER);
-        GradientDrawable tb = box(dark ? soft : 0xFFE5D7FF, 18);
+        GradientDrawable tb = box(dark ? 0xFF39354F : 0xFFE9E2FA, 18);
         tb.setStroke(dp(2), accent);
         tabsBox.setBackground(tb);
         TextView menu = tv("\u2630", 30, accent);
         menu.setGravity(Gravity.CENTER);
-        menu.setBackground(circle(dark ? soft : 0xFFE5D7FF));
+        menu.setBackground(box(dark ? 0xFF39354F : 0xFFE9E2FA, 18));
 
         b.addView(navItem(backBtn, 76, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
         View forwardItem = navItem(fwdBtn, 76, "Вперёд", v -> {
@@ -1847,6 +1847,9 @@ public class MainActivity extends Screens {
         s.setUserAgentString(cur.desktop ? DESKTOP_UA : null);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
+        s.setSupportZoom(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
         s.setTextZoom(100);
         cur.web.setInitialScale(0);
         cur.web.reload();
@@ -2279,7 +2282,7 @@ public class MainActivity extends Screens {
                 .show();
     }
 
-    String translateUrl(String u) {
+    String translateUrl(String u, String sourceLanguage, String targetLanguage) {
         try {
             Uri p = Uri.parse(u);
             String h = p.getHost();
@@ -2288,7 +2291,7 @@ public class MainActivity extends Screens {
             String path = p.getEncodedPath() == null ? "" : p.getEncodedPath();
             String q = p.getEncodedQuery();
             return "https://" + th + path + "?" + (q == null ? "" : q + "&")
-                    + "_x_tr_sl=auto&_x_tr_tl=ru&_x_tr_hl=ru&_x_tr_pto=wapp";
+                    + "_x_tr_sl=" + Uri.encode(sourceLanguage) + "&_x_tr_tl=" + Uri.encode(targetLanguage) + "&_x_tr_hl=" + Uri.encode(targetLanguage) + "&_x_tr_pto=wapp";
         } catch (Exception e) {
             return null;
         }
@@ -2305,14 +2308,44 @@ public class MainActivity extends Screens {
             else toast("Это уже переведённая страница");
             return;
         }
-        String t = translateUrl(u);
-        if (t == null) {
-            toast("Не удалось перевести эту страницу");
-            return;
-        }
-        cur.origUrl = u;
-        toast("Переводим страницу на русский\u2026");
-        go(t);
+        final String[] languages = {"Автоопределение", "Русский", "Английский", "Немецкий", "Французский", "Испанский", "Итальянский", "Китайский", "Японский"};
+        final String[] codes = {"auto", "ru", "en", "de", "fr", "es", "it", "zh-CN", "ja"};
+        final int[] from = {2};
+        final int[] to = {1};
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18), dp(8), dp(18), dp(8));
+        TextView fromLabel = tv(tr("Исходный язык") + ": " + languages[from[0]], 15, text);
+        TextView toLabel = tv(tr("Язык перевода") + ": " + languages[to[0]], 15, text);
+        fromLabel.setPadding(0, dp(12), 0, dp(12));
+        toLabel.setPadding(0, dp(12), 0, dp(12));
+        panel.addView(fromLabel);
+        panel.addView(toLabel);
+        fromLabel.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(tr("Исходный язык"))
+                .setItems(languages, (d, which) -> { from[0] = which; fromLabel.setText(tr("Исходный язык") + ": " + languages[which]); }).show());
+        toLabel.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(tr("Язык перевода"))
+                .setItems(new String[]{"Русский", "Английский", "Немецкий", "Французский", "Испанский", "Итальянский", "Китайский", "Японский"},
+                        (d, which) -> { to[0] = which + 1; toLabel.setText(tr("Язык перевода") + ": " + languages[to[0]]); }).show());
+        TextView swap = tv("⇄  " + tr("Поменять местами"), 14, accent);
+        swap.setPadding(0, dp(10), 0, dp(8));
+        panel.addView(swap);
+        swap.setOnClickListener(v -> {
+            int oldFrom = from[0];
+            from[0] = to[0];
+            to[0] = oldFrom;
+            if (to[0] == 0) to[0] = 2;
+            fromLabel.setText(tr("Исходный язык") + ": " + languages[from[0]]);
+            toLabel.setText(tr("Язык перевода") + ": " + languages[to[0]]);
+        });
+        new AlertDialog.Builder(this).setTitle(tr("Перевод страницы")).setView(panel)
+                .setPositiveButton(tr("Перевести"), (d, w) -> {
+                    String target = codes[to[0]];
+                    String translated = translateUrl(u, codes[from[0]], target);
+                    if (translated == null) { toast("Не удалось перевести эту страницу"); return; }
+                    cur.origUrl = u;
+                    toast(tr("Перевод страницы") + " → " + languages[to[0]]);
+                    go(translated);
+                }).setNegativeButton(tr("Отмена"), null).show();
     }
 
     // ---------------------------------------------------------------- вкладки (как в Opera)
@@ -2525,6 +2558,32 @@ public class MainActivity extends Screens {
         return row;
     }
 
+    /** Ищет внешнее Android-приложение, способное обработать текущую веб-ссылку. */
+    void openCurrentInApp() {
+        String url = cur == null ? null : cur.web.getUrl();
+        if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
+            toast(tr("Приложение не найдено"));
+            return;
+        }
+        Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        List<android.content.pm.ResolveInfo> handlers = getPackageManager().queryIntentActivities(view, 0);
+        ArrayList<android.content.pm.ResolveInfo> external = new ArrayList<>();
+        for (android.content.pm.ResolveInfo ri : handlers) {
+            if (ri.activityInfo != null && !getPackageName().equals(ri.activityInfo.packageName)) external.add(ri);
+        }
+        if (external.isEmpty()) {
+            toast(tr("Приложение не найдено"));
+            return;
+        }
+        if (external.size() == 1) {
+            view.setPackage(external.get(0).activityInfo.packageName);
+            try { startActivity(view); } catch (Exception e) { toast(tr("Приложение не найдено")); }
+            return;
+        }
+        Intent chooser = Intent.createChooser(view, tr("Выберите приложение"));
+        try { startActivity(chooser); } catch (Exception e) { toast(tr("Приложение не найдено")); }
+    }
+
     void showPageMenu() {
         if (cur.home) {
             showMenu();
@@ -2577,6 +2636,7 @@ public class MainActivity extends Screens {
         c.addView(line, lp);
 
         c.addView(pageRow("\uD83D\uDD0E", "Найти на странице", false, () -> showFind(), dlg));
+        c.addView(pageRow("\uD83D\uDCF1", "Открыть в приложении", false, () -> openCurrentInApp(), dlg));
         c.addView(pageRow("\uD83D\uDDA5", "Версия для ПК", cur.desktop, () -> toggleDesktop(), dlg));
         c.addView(pageRow("\uD83C\uDFE0", "Главный экран (Домой)", false, () -> addToHome(), dlg));
         c.addView(pageRow("\uD83D\uDD14", "Уведомления сайта", "granted".equals(siteState(host)),
