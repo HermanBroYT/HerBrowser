@@ -1,4 +1,4 @@
-# HerBrowser 1.8.7
+# HerBrowser 1.8.8
 
 🌐 HerBrowser — удобный браузер для Android
 
