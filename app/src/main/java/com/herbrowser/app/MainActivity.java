@@ -1273,45 +1273,45 @@ public class MainActivity extends Screens {
     View buildBottomBar() {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(box(dark ? 0xFF242236 : 0xFFF4F0FC, 28));
-        b.setPadding(dp(7), dp(6), dp(7), dp(6));
+        b.setBackground(box(dark ? 0xFF242236 : 0xFFF4F0FC, 100));
+        b.setPadding(dp(6), dp(5), dp(6), dp(5));
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(MATCH, WRAP);
-        outer.setMargins(dp(12), dp(5), dp(12), dp(8));
+        outer.setMargins(dp(12), dp(4), dp(12), dp(8));
 
         backBtn = new Ico(this, Ico.LEFT, accent);
-        backBtn.setBackground(box(dark ? 0xFF39354F : 0xFFE9E2FA, 18));
+        backBtn.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
         fwdBtn = new Ico(this, Ico.RIGHT, accent);
-        fwdBtn.setBackground(box(dark ? 0xFF39354F : 0xFFE9E2FA, 18));
+        fwdBtn.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
         TextView search = tv("\uD83D\uDD0D", 27, accent);
         search.setGravity(Gravity.CENTER);
-        search.setBackground(box(dark ? 0xFF39354F : 0xFFE9E2FA, 18));
+        search.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
         tabsBox = tv("1", 20, accent);
         tabsBox.setTypeface(null, Typeface.BOLD);
         tabsBox.setGravity(Gravity.CENTER);
-        GradientDrawable tb = box(dark ? 0xFF39354F : 0xFFE9E2FA, 18);
+        GradientDrawable tb = circle(dark ? 0xFF39354F : 0xFFE9E2FA);
         tb.setStroke(dp(2), accent);
         tabsBox.setBackground(tb);
         TextView menu = tv("\u2630", 30, accent);
         menu.setGravity(Gravity.CENTER);
-        menu.setBackground(box(dark ? 0xFF39354F : 0xFFE9E2FA, 18));
+        menu.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
 
-        b.addView(navItem(backBtn, 76, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
-        View forwardItem = navItem(fwdBtn, 76, "Вперёд", v -> {
+        b.addView(navItem(backBtn, 58, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        View forwardItem = navItem(fwdBtn, 58, "Вперёд", v -> {
             if ("alternate".equals(store.getStr("nav_forward", "default"))) focusSearch();
             else doForward();
         });
         forwardItem.setOnLongClickListener(v -> { showNavButtonEditor("forward"); return true; });
         b.addView(forwardItem, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        View searchItem = navItem(search, 80, "Поиск", v -> {
+        View searchItem = navItem(search, 58, "Поиск", v -> {
             if ("alternate".equals(store.getStr("nav_search", "default"))) doForward();
             else focusSearch();
         });
         searchItem.setOnLongClickListener(v -> { showNavButtonEditor("search"); return true; });
         b.addView(searchItem, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        View tabsItem = navItem(tabsBox, 76, "Вкладки", v -> showTabs());
+        View tabsItem = navItem(tabsBox, 58, "Вкладки", v -> showTabs());
         tabsItem.setOnLongClickListener(v -> { newTab(false); return true; });
         b.addView(tabsItem, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        b.addView(navItem(menu, 76, "Меню", v -> showMenu()), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        b.addView(navItem(menu, 58, "Меню", v -> showMenu()), new LinearLayout.LayoutParams(0, WRAP, 1f));
         b.setLayoutParams(outer);
         return b;
     }

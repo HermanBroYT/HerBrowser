@@ -77,6 +77,15 @@ abstract class Base extends Activity {
         if (value == null || !"en-US".equals(getSharedPreferences("herbrowser", MODE_PRIVATE).getString("app_language", "ru"))) return value;
         String[][] pairs = {
             {"Настройки","Settings"},{"Оформление","Appearance"},{"Память","Storage"},{"Уведомления сайтов","Website notifications"},{"Экономия аккумулятора","Battery saver"},{"Погода","Weather"},{"Безопасность","Security"},{"Язык","Language"},{"О приложении","About"},
+            {"Меню","Menu"},{"Уведомления","Notifications"},{"Родительский контроль","Parental controls"},
+            {"Добро пожаловать!","Welcome!"},{"Добро пожаловать в HerBrowser! Браузер для комфортной работы, поиска и просмотра любимых сайтов.","Welcome to HerBrowser! A browser for comfortable browsing, searching and visiting your favorite websites."},
+            {"Разрешения","Permissions"},{"Чтобы сайты и функции браузера работали полноценно, выберите нужные разрешения. Это можно сделать и позже.","Choose the permissions needed for websites and browser features. You can also do this later."},
+            {"Камера","Camera"},{"Местоположение","Location"},{"Микрофон","Microphone"},{"Разрешить","Allow"},
+            {"Память и сохранённые данные","Storage and saved data"},{"Оформление","Appearance"},{"Настройки","Settings"},
+            {"Безопасность и защита","Security and protection"},{"Обновление HerBrowser","HerBrowser update"},
+            {"Что нового","What's new"},{"Добавлено","Added"},{"Исправлено","Fixed"},
+            {"Да, я обновлю","Yes, update"},{"Нет, не хочу обновлять!","No, don't update!"},
+            {"Добро пожаловать","Welcome"},{"Приятного просмотра!","Enjoy browsing!"},
             {"Тема и свои цвета","Theme and custom colors"},{"Кэш и сохранённые данные","Cache and saved data"},{"Сайты и мессенджеры","Websites and messengers"},{"Включать при низком заряде","Enable at low battery"},{"Яндекс.Погода слева вверху","Yandex Weather at the top left"},{"Родительский контроль, защита, установки","Parental controls, protection and installs"},{"Русский и English (United States)","Russian and English (United States)"},{"Версия и сведения","Version and information"},
             {"Назад","Back"},{"Вперёд","Forward"},{"Поиск","Search"},{"Вкладки","Tabs"},{"Меню","Menu"},{"Главный экран (Домой)","Home screen"},{"Новая вкладка","New tab"},{"Закладки","Bookmarks"},{"История","History"},{"Загрузки","Downloads"},{"Пароли","Passwords"},{"Сохранённые пароли","Saved passwords"},{"Сохранённые страницы","Saved pages"},{"Избранное","Favorites"},
             {"Да","Yes"},{"Нет","No"},{"Отмена","Cancel"},{"Готово","Done"},{"Сохранить","Save"},{"Сохранить и проверить","Save and check"},{"Удалить","Delete"},{"Очистить","Clear"},{"Очистить историю","Clear history"},{"Очистить историю?","Clear history?"},{"Очистить кэш","Clear cache"},{"Понятно","Got it"},{"Продолжить","Continue"},{"Пропустить","Skip"},{"Повторить","Retry"},{"Проверить ещё раз","Check again"},{"Открыть","Open"},{"Скрыть","Hide"},{"Показать","Show"},{"Копировать","Copy"},{"Скопировано","Copied"},{"Поделиться","Share"},
