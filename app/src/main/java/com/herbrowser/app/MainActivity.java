@@ -1365,6 +1365,10 @@ public class MainActivity extends Screens {
         s.setDefaultFixedFontSize(13);
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // Включаем встроенную защиту WebView на Android 8.0 и новее.
+        if (Build.VERSION.SDK_INT >= 26) {
+            try { s.setSafeBrowsingEnabled(true); } catch (Exception ignored) { }
+        }
         if (t.priv) s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
@@ -1618,6 +1622,10 @@ public class MainActivity extends Screens {
     @Override
     void newTab(boolean priv) {
         if (priv && pcDeny("priv")) return;
+        if (tabs.size() >= 20) {
+            toast("Достигнут лимит: 20 открытых вкладок");
+            return;
+        }
         Tab t = makeTab(priv);
         tabs.add(t);
         select(t);
@@ -1649,14 +1657,20 @@ public class MainActivity extends Screens {
             return;
         }
         for (String[] e : l) {
-            if (tabs.size() >= 12) break;
+            if (tabs.size() >= 20) break;
+            if (e == null || e.length == 0) continue;
             Tab t = makeTab(false);
-            if (!e[0].isEmpty()) {
+            String savedUrl = e[0] == null ? "" : e[0].trim();
+            if (!savedUrl.isEmpty() && (savedUrl.startsWith("https://") || savedUrl.startsWith("http://"))) {
                 t.home = false;
-                t.lastUrl = e[0];
-                t.pendingUrl = e[0];
+                t.lastUrl = savedUrl;
+                t.pendingUrl = savedUrl;
             }
             tabs.add(t);
+        }
+        if (tabs.isEmpty()) {
+            newTab(false);
+            return;
         }
         int ci;
         try {
@@ -1730,6 +1744,17 @@ public class MainActivity extends Screens {
     void closeTab(Tab t) {
         int i = tabs.indexOf(t);
         boolean wasCur = t == cur;
+        // Недавно закрытые обычные вкладки можно восстановить; приватные URL не сохраняем.
+        if (t != null && !t.priv && !t.home) {
+            String closedUrl = t.web == null ? null : t.web.getUrl();
+            if (closedUrl == null || closedUrl.isEmpty()) closedUrl = t.lastUrl;
+            if (closedUrl != null && (closedUrl.startsWith("https://") || closedUrl.startsWith("http://"))) {
+                String closedTitle = t.web == null ? null : t.web.getTitle();
+                if (closedTitle == null || closedTitle.trim().isEmpty()) closedTitle = closedUrl;
+                store.add("closed_tabs", new String[]{closedTitle, closedUrl,
+                        String.valueOf(System.currentTimeMillis())}, 20);
+            }
+        }
         tabs.remove(t);
         if (wasCur) {
             content.removeAllViews();
@@ -1881,7 +1906,7 @@ public class MainActivity extends Screens {
         }
         String title = cur.web.getTitle();
         if (title == null || title.isEmpty()) title = url;
-        store.add("bookmarks", new String[]{title, url}, 500);
+        store.add("bookmarks", new String[]{title, url, "Избранное"}, 500);
         toast("Добавлено в закладки");
     }
 
@@ -2445,6 +2470,38 @@ public class MainActivity extends Screens {
         root.addView(seg, sgp);
         press(sTabs);
         press(sPriv);
+
+        TextView recentlyClosed = tv("↶  Недавно закрытые", 14, accent);
+        recentlyClosed.setPadding(dp(20), dp(8), dp(20), dp(10));
+        press(recentlyClosed);
+        recentlyClosed.setOnClickListener(v -> {
+            List<String[]> closed = store.list("closed_tabs");
+            if (closed.isEmpty()) {
+                toast("Недавно закрытых вкладок нет");
+                return;
+            }
+            String[] labels = new String[closed.size()];
+            for (int i = 0; i < closed.size(); i++) {
+                String[] item = closed.get(i);
+                labels[i] = item.length > 0 && item[0] != null && !item[0].isEmpty()
+                        ? item[0] : (item.length > 1 ? item[1] : "Вкладка");
+            }
+            new AlertDialog.Builder(this).setTitle("Недавно закрытые")
+                    .setItems(labels, (dialog, which) -> {
+                        if (which < 0 || which >= closed.size()) return;
+                        String[] item = closed.get(which);
+                        if (item.length < 2 || item[1] == null
+                                || !(item[1].startsWith("https://") || item[1].startsWith("http://"))) {
+                            toast("Не удалось восстановить эту вкладку");
+                            return;
+                        }
+                        store.remove("closed_tabs", which);
+                        d.dismiss();
+                        newTab(false);
+                        go(item[1]);
+                    }).setNegativeButton("Закрыть", null).show();
+        });
+        root.addView(recentlyClosed, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         final LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);

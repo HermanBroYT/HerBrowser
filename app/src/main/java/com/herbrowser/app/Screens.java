@@ -777,8 +777,25 @@ abstract class Screens extends Base {
             toast("Уже в закладках");
             return;
         }
-        store.add("bookmarks", new String[]{title, url}, 500);
+        store.add("bookmarks", new String[]{title, url, "Избранное"}, 500);
         toast("Добавлено в закладки");
+    }
+
+    void chooseBookmarkFolder(final int index, final Runnable refresh) {
+        final String[] folders = {"Избранное", "Работа", "Учёба", "Развлечения", "Другое"};
+        new AlertDialog.Builder(this).setTitle("Папка закладки")
+                .setItems(folders, (dialog, which) -> {
+                    List<String[]> items = store.list("bookmarks");
+                    if (index < 0 || index >= items.size()) return;
+                    String[] old = items.get(index);
+                    String[] updated = new String[Math.max(3, old.length)];
+                    System.arraycopy(old, 0, updated, 0, old.length);
+                    updated[2] = folders[which];
+                    items.set(index, updated);
+                    store.save("bookmarks", items);
+                    toast("Закладка перемещена: " + folders[which]);
+                    if (refresh != null) refresh.run();
+                }).setNegativeButton("Отмена", null).show();
     }
 
     /** mode: 0 закладки, 1 история, 2 загрузки, 3 пароли */
@@ -835,7 +852,11 @@ abstract class Screens extends Base {
 
                 if (mode == 0 || mode == 1) {
                     if (mode == 1) {
-                        String day = dayLabel(it.length > 2 ? Long.parseLong(it[2]) : 0);
+                        long historyTime = 0L;
+                        if (it.length > 2) {
+                            try { historyTime = Long.parseLong(it[2]); } catch (Exception ignored) { }
+                        }
+                        String day = dayLabel(historyTime);
                         if (!day.equals(lastDay)) {
                             lastDay = day;
                             TextView h = tv(day, 14, accent);
@@ -855,6 +876,11 @@ abstract class Screens extends Base {
                         render[0].run();
                     };
                     String historySubtitle = it[1];
+                    if (mode == 0) {
+                        String folder = it.length > 2 && it[2] != null && !it[2].isEmpty()
+                                ? it[2] : "Избранное";
+                        historySubtitle = folder + "  ·  " + it[1];
+                    }
                     if (mode == 1 && it.length > 2) {
                         try {
                             historySubtitle = it[1] + "  ·  " + new SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -868,10 +894,10 @@ abstract class Screens extends Base {
                             },
                             v -> popup(v,
                                     mode == 0
-                                            ? new String[]{"Открыть в новой вкладке", "Копировать ссылку", "Удалить"}
+                                            ? new String[]{"Открыть в новой вкладке", "Копировать ссылку", "Переместить в папку", "Удалить"}
                                             : new String[]{"Открыть в новой вкладке", "Копировать ссылку", "В закладки", "Удалить"},
                                     mode == 0
-                                            ? new Runnable[]{openNew, () -> copy(it[1]), del}
+                                            ? new Runnable[]{openNew, () -> copy(it[1]), () -> chooseBookmarkFolder(idx, render[0]), del}
                                             : new Runnable[]{openNew, () -> copy(it[1]),
                                             () -> addBookmarkRaw(it[0], it[1]), del})));
                 } else if (mode == 2) {
@@ -1231,6 +1257,13 @@ abstract class Screens extends Base {
             body.addView(secRow("\uD83D\uDCE5", "Установка неизвестных приложений",
                     "Разрешение устанавливать из HerBrowser", inst ? "\u2705" : "\u274C",
                     v -> openInstallSettings()), lp3);
+            boolean safeBrowsing = Build.VERSION.SDK_INT >= 26;
+            LinearLayout.LayoutParams lp4 = new LinearLayout.LayoutParams(MATCH, WRAP); lp4.bottomMargin = dp(12);
+            body.addView(secRow("\uD83D\uDEE1", "Защита от опасных сайтов",
+                    safeBrowsing ? "Встроенная защита WebView включается для вкладок" : "Недоступно на этой версии Android",
+                    safeBrowsing ? "\u2705" : "—", v -> toast(safeBrowsing
+                            ? "Защита WebView включена на поддерживаемых устройствах"
+                            : "Эта функция требует Android 8.0 или новее")), lp4);
         };
         Dialog dd = screen("Безопасность", body, true);
         secRefresh = render[0];
@@ -1953,7 +1986,7 @@ abstract class Screens extends Base {
                     TextView t = tv("Доступна новая версия: " + fTag.replaceAll("^[vV]", ""), 16, text);
                     t.setTypeface(null, Typeface.BOLD);
                     holder.addView(t);
-                    holder.addView(tv("Добавлено: улучшенная круглая навигация, обновлённые визуальные эффекты и экран сведений о версии. Исправлено: оформление панели навигации и подтверждение установки обновления.", 13, sub));
+                    holder.addView(tv("Добавлено: восстановление недавно закрытых вкладок и защита WebView на поддерживаемых версиях Android. Улучшено: восстановление вкладок, обработка сохранённых данных и стабильность.", 13, sub));
                     holder.addView(bigButton("Обновить приложение", () -> confirmUpdate(fUrl)));
                 } else {
                     holder.addView(tv("\u2705 У вас последняя версия", 14, accent));
@@ -1964,7 +1997,7 @@ abstract class Screens extends Base {
 
     /** Показывает список изменений и предупреждение о ручном возврате на старую версию. */
     void confirmUpdate(final String url) {
-        modernDialog("✨", "HerBrowser 1.8.8 — что нового",
+        modernDialog("✨", "HerBrowser 1.8.9 — что нового",
                 "ДОБАВЛЕНО\\n• Круглая нижняя навигация с более мягкими формами.\\n• Более плавные переходы и анимация элементов.\\n• Экран изменений перед установкой обновления.\\n\\nИСПРАВЛЕНО\\n• Подправлены размеры и скругления кнопок навигации.\\n• Улучшено отображение панели на экранах сайтов.\\n• Добавлены пояснения перед установкой и возвратом к старой версии.\\n\\nВНИМАНИЕ: после обновления вернуться на старую версию можно только удалив HerBrowser и установив старую версию заново. При удалении приложения локальные данные могут быть потеряны. Установка старой версии поверх новой может быть запрещена Android.",
                 null, "Да, я обновлю", () -> startUpdate(url),
                 "Нет, не хочу обновлять!", null);
