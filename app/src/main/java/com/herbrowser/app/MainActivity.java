@@ -1280,27 +1280,30 @@ public class MainActivity extends Screens {
     View buildBottomBar() {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(box(dark ? 0xFF242236 : 0xFFF4F0FC, 100));
+        GradientDrawable glass = box(dark ? 0xCC242236 : 0xCCFFFFFF, 100);
+        glass.setStroke(dp(1), dark ? 0x557F70B8 : 0x66FFFFFF);
+        b.setBackground(glass);
+        if (Build.VERSION.SDK_INT >= 21) b.setElevation(dp(8));
         b.setPadding(dp(6), dp(5), dp(6), dp(5));
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(MATCH, WRAP);
         outer.setMargins(dp(12), dp(4), dp(12), dp(8));
 
         backBtn = new Ico(this, Ico.LEFT, accent);
-        backBtn.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
+        backBtn.setBackground(circle(dark ? 0xAA39354F : 0x99E9E2FA));
         fwdBtn = new Ico(this, Ico.RIGHT, accent);
-        fwdBtn.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
+        fwdBtn.setBackground(circle(dark ? 0xAA39354F : 0x99E9E2FA));
         TextView search = tv("\uD83D\uDD0D", 27, accent);
         search.setGravity(Gravity.CENTER);
-        search.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
+        search.setBackground(circle(dark ? 0xAA39354F : 0x99E9E2FA));
         tabsBox = tv("1", 20, accent);
         tabsBox.setTypeface(null, Typeface.BOLD);
         tabsBox.setGravity(Gravity.CENTER);
-        GradientDrawable tb = circle(dark ? 0xFF39354F : 0xFFE9E2FA);
+        GradientDrawable tb = circle(dark ? 0xAA39354F : 0x99E9E2FA);
         tb.setStroke(dp(2), accent);
         tabsBox.setBackground(tb);
         TextView menu = tv("\u2630", 30, accent);
         menu.setGravity(Gravity.CENTER);
-        menu.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
+        menu.setBackground(circle(dark ? 0xAA39354F : 0x99E9E2FA));
 
         b.addView(navItem(backBtn, 58, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
         View forwardItem = navItem(fwdBtn, 58, "Вперёд", v -> {
@@ -1373,9 +1376,7 @@ public class MainActivity extends Screens {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         // Включаем встроенную защиту WebView на Android 8.0 и новее.
-        if (Build.VERSION.SDK_INT >= 26) {
-            try { s.setSafeBrowsingEnabled(true); } catch (Exception ignored) { }
-        }
+        BrowserSecurity.configure(w, s);
         if (t.priv) s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
@@ -1629,7 +1630,7 @@ public class MainActivity extends Screens {
     @Override
     void newTab(boolean priv) {
         if (priv && pcDeny("priv")) return;
-        if (tabs.size() >= 20) {
+        if (!TabManager.canCreate(tabs)) {
             toast("Достигнут лимит: 20 открытых вкладок");
             return;
         }
@@ -1685,7 +1686,7 @@ public class MainActivity extends Screens {
         } catch (Exception ex) {
             ci = 0;
         }
-        select(tabs.get(Math.max(0, Math.min(ci, tabs.size() - 1))));
+        select(tabs.get(TabManager.safeSelectedIndex(ci, tabs.size())));
     }
 
     void captureThumb(Tab t) {

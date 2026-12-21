@@ -204,6 +204,39 @@ abstract class Screens extends Base {
         }
         body.addView(chips);
 
+        TextView presetTitle = tv("Готовые стили", 16, text);
+        presetTitle.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams presetTitleLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        presetTitleLp.topMargin = dp(20);
+        body.addView(presetTitle, presetTitleLp);
+        TextView presetHint = tv("Выберите оформление одним нажатием", 12, sub);
+        body.addView(presetHint);
+        for (final ThemeManager.Preset preset : ThemeManager.PRESETS) {
+            LinearLayout presetRow = new LinearLayout(this);
+            presetRow.setGravity(Gravity.CENTER_VERTICAL);
+            presetRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+            presetRow.setBackground(box(card, 16));
+            LinearLayout.LayoutParams presetLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+            presetLp.topMargin = dp(8);
+            View swatch = new View(this);
+            swatch.setBackground(box(preset.accent, 12));
+            presetRow.addView(swatch, new LinearLayout.LayoutParams(dp(34), dp(34)));
+            TextView presetName = tv(preset.title, 14, text);
+            presetName.setTypeface(null, Typeface.BOLD);
+            LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+            nameLp.leftMargin = dp(12);
+            presetRow.addView(presetName, nameLp);
+            TextView selected = tv(preset.id.equals(store.getStr("theme_preset", "")) ? "✓" : "›", 20, accent);
+            presetRow.addView(selected);
+            rip(presetRow, 16);
+            press(presetRow);
+            presetRow.setOnClickListener(v -> {
+                ThemeManager.apply(store, preset);
+                recolor();
+            });
+            body.addView(presetRow, presetLp);
+        }
+
         body.addView(colorSection("Основной цвет", "c_accent", ACCENTS));
         body.addView(colorSection("Цвет фона", "c_bg", BGS));
         body.addView(bigButton("Сбросить цвета", () -> {
