@@ -153,20 +153,19 @@ public class MainActivity extends Screens {
         restoreTabs();
         handleIntent(getIntent());
         checkSaver(false);
-        if (!"1".equals(store.getStr("intro_seen_" + VERSION, "0"))) {
+        // Show the intro after install, version update, or cache reset.
+        boolean newVersion = !"1".equals(store.getStr("intro_seen_" + VERSION, "0"));
+        boolean setupMissing = !welcomeFile().exists();
+        if (newVersion || setupMissing) {
             store.setStr("intro_seen_" + VERSION, "1");
             welcomePending = true;
             mainRoot.setVisibility(View.INVISIBLE);
             showIntroVideo();
-        } else if (!welcomeFile().exists()) {
-            welcomePending = true;
-            mainRoot.setVisibility(View.INVISIBLE);
-            showWelcome();
         }
     }
 
 
-    /** Короткая заставка HerBrowser показывается только при первом запуске после установки. */
+    /** Заставка HerBrowser показывается после установки, обновления версии или сброса кэша. */
     void showIntroVideo() {
         final Dialog intro = new Dialog(this);
         intro.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -1044,10 +1043,16 @@ public class MainActivity extends Screens {
         col.setPadding(dp(20), dp(16), dp(20), dp(20));
         fadeViews.clear();
 
-        weatherChip = tv(wxText.isEmpty() ? "\u2601 Погода" : wxText, 14, text);
-        weatherChip.setPadding(dp(12), dp(6), dp(12), dp(6));
-        weatherChip.setBackground(box(card, 16));
-        rip(weatherChip, 16);
+        // Compact circular weather button: icon only, no temperature or label.
+        weatherChip = tv("\u2601", 23, text);
+        weatherChip.setGravity(Gravity.CENTER);
+        weatherChip.setContentDescription("Открыть погоду");
+        GradientDrawable weatherBg = new GradientDrawable();
+        weatherBg.setShape(GradientDrawable.OVAL);
+        weatherBg.setColor(card);
+        weatherBg.setStroke(dp(1), dark ? 0xFF684A91 : 0xFFD8C4F2);
+        weatherChip.setBackground(weatherBg);
+        rip(weatherChip, 24);
         press(weatherChip);
         weatherChip.setOnClickListener(v -> {
             String provider = store.getStr("weather_provider", "yandex");
@@ -1058,7 +1063,9 @@ public class MainActivity extends Screens {
         });
         LinearLayout homeTop = new LinearLayout(this);
         homeTop.setGravity(Gravity.CENTER_VERTICAL);
-        homeTop.addView(weatherChip, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        LinearLayout.LayoutParams weatherLp = new LinearLayout.LayoutParams(dp(46), dp(46));
+        weatherLp.rightMargin = dp(10);
+        homeTop.addView(weatherChip, weatherLp);
         TextView wallpaperBtn = tv("Обои", 14, accent);
         wallpaperBtn.setTypeface(null, Typeface.BOLD);
         wallpaperBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -2126,7 +2133,7 @@ public class MainActivity extends Screens {
     void fetchWeather() {
         if (weatherChip == null) return;
         if (!wxText.isEmpty() && System.currentTimeMillis() - wxAt < 900000) {
-            weatherChip.setText(wxText);
+            weatherChip.setText("\u2601");
             return;
         }
         String provider = store.getStr("weather_provider", "yandex");
@@ -2164,7 +2171,7 @@ public class MainActivity extends Screens {
                     wxText = r;
                     wxAt = System.currentTimeMillis();
                 }
-                if (weatherChip != null) weatherChip.setText(r != null ? r : "\u2601 \u2014");
+                if (weatherChip != null) weatherChip.setText("\u2601");
             });
         }).start();
     }
