@@ -40,3 +40,8 @@
 - Заставка из предоставленного видео после установки, обновления и очистки кэша.
 - Возвращены/сохранены экраны «Добро пожаловать» и «Разрешения».
 - Компактная круглая кнопка погоды со значком без температуры и подписи.
+
+
+## Internal 1.8.9 update
+
+The Java package includes `BrowserSecurity`, `ParentalControl`, `ThemeManager`, and `TabManager` helper classes. The Appearance screen includes four selectable presets, and the five-button bottom navigation uses a translucent glass surface. The Android version remains `1.8.9` (version code `24`). See `UPDATE-1.8.9-DESIGN-SECURITY.md` for details.
