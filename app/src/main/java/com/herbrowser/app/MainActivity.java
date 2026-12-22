@@ -884,6 +884,14 @@ public class MainActivity extends Screens {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(12), dp(8), dp(4), dp(6));
         urlBar = field("Введите адрес или поисковый запрос");
+        GradientDrawable addressGlass = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{dark ? 0xDD29263A : 0xF7FFFFFF,
+                        dark ? 0xEE211F31 : 0xF3F9F6FF});
+        addressGlass.setCornerRadius(dp(22));
+        addressGlass.setStroke(dp(1), dark ? 0x667F70B8 : 0x887D6BC2);
+        urlBar.setBackground(addressGlass);
+        if (Build.VERSION.SDK_INT >= 21) urlBar.setElevation(dp(2));
         row.addView(urlBar, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
         reloadBtn = tv("\u21BB", 24, accent);
@@ -1280,30 +1288,37 @@ public class MainActivity extends Screens {
     View buildBottomBar() {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER);
-        GradientDrawable glass = box(dark ? 0xCC242236 : 0xCCFFFFFF, 100);
-        glass.setStroke(dp(1), dark ? 0x557F70B8 : 0x66FFFFFF);
+        // Floating glass dock: translucent gradient, fine highlight and soft elevation.
+        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                dark ? new int[]{0xF02B283D, 0xE91B192A}
+                        : new int[]{0xF7FFFFFF, 0xEDEFEAFF});
+        glass.setCornerRadius(dp(30));
+        glass.setStroke(dp(1), dark ? 0x667F70B8 : 0xA6FFFFFF);
         b.setBackground(glass);
-        if (Build.VERSION.SDK_INT >= 21) b.setElevation(dp(8));
-        b.setPadding(dp(6), dp(5), dp(6), dp(5));
+        if (Build.VERSION.SDK_INT >= 21) {
+            b.setElevation(dp(12));
+            b.setClipToOutline(true);
+        }
+        b.setPadding(dp(7), dp(6), dp(7), dp(6));
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(MATCH, WRAP);
         outer.setMargins(dp(12), dp(4), dp(12), dp(8));
 
         backBtn = new Ico(this, Ico.LEFT, accent);
-        backBtn.setBackground(circle(dark ? 0xAA39354F : 0x99E9E2FA));
+        backBtn.setBackground(navBubble());
         fwdBtn = new Ico(this, Ico.RIGHT, accent);
-        fwdBtn.setBackground(circle(dark ? 0xAA39354F : 0x99E9E2FA));
+        fwdBtn.setBackground(navBubble());
         TextView search = tv("\uD83D\uDD0D", 27, accent);
         search.setGravity(Gravity.CENTER);
-        search.setBackground(circle(dark ? 0xAA39354F : 0x99E9E2FA));
+        search.setBackground(navBubble());
         tabsBox = tv("1", 20, accent);
         tabsBox.setTypeface(null, Typeface.BOLD);
         tabsBox.setGravity(Gravity.CENTER);
-        GradientDrawable tb = circle(dark ? 0xAA39354F : 0x99E9E2FA);
-        tb.setStroke(dp(2), accent);
+        GradientDrawable tb = navBubble();
+        tb.setStroke(dp(1), accent);
         tabsBox.setBackground(tb);
         TextView menu = tv("\u2630", 30, accent);
         menu.setGravity(Gravity.CENTER);
-        menu.setBackground(circle(dark ? 0xAA39354F : 0x99E9E2FA));
+        menu.setBackground(navBubble());
 
         b.addView(navItem(backBtn, 58, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
         View forwardItem = navItem(fwdBtn, 58, "Вперёд", v -> {
@@ -1341,10 +1356,27 @@ public class MainActivity extends Screens {
                 .show();
     }
 
+    GradientDrawable navBubble() {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                dark ? new int[]{0xCC48415F, 0xAA302B43}
+                        : new int[]{0xDDF0EAFE, 0xBBDDD5F4});
+        d.setShape(GradientDrawable.OVAL);
+        d.setStroke(dp(1), dark ? 0x447F70B8 : 0x66FFFFFF);
+        return d;
+    }
+
     View navItem(View icon, int sizeDp, String label, View.OnClickListener l) {
         FrameLayout item = new FrameLayout(this);
+        item.setContentDescription(label);
         item.addView(icon, new FrameLayout.LayoutParams(dp(sizeDp), dp(sizeDp), Gravity.CENTER));
-        item.setOnClickListener(l);
+        item.setOnClickListener(v -> {
+            item.animate().cancel();
+            item.setScaleX(0.94f);
+            item.setScaleY(0.94f);
+            item.animate().scaleX(1f).scaleY(1f).setDuration(ms(190))
+                    .setInterpolator(new OvershootInterpolator(1.35f)).start();
+            if (l != null) l.onClick(v);
+        });
         rip(item, 30);
         press(item);
         return item;
@@ -1717,8 +1749,10 @@ public class MainActivity extends Screens {
             t.pendingUrl = null;
             t.web.loadUrl(pu);
         }
-        content.setAlpha(0.3f);
-        content.animate().alpha(1f).setDuration(ms(240)).start();
+        content.setAlpha(0.45f);
+        content.setTranslationY(dp(7));
+        content.animate().alpha(1f).translationY(0f).setDuration(ms(260))
+                .setInterpolator(new DecelerateInterpolator(1.6f)).start();
         homeSearch.setText(tr(""));
         findBar.setVisibility(View.GONE);
         String u = t.web.getUrl();
