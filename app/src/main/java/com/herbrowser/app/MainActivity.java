@@ -66,6 +66,7 @@ import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -81,6 +82,7 @@ import android.widget.VideoView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.ByteArrayInputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -144,6 +146,11 @@ public class MainActivity extends Screens {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         store = new Store(this);
+        // Apply the explicitly selected Sky Glass preset once; later user theme changes are preserved.
+        if (!"1".equals(store.getStr("sky_glass_189_applied", "0"))) {
+            ThemeManager.apply(store, ThemeManager.find("sky_glass"));
+            store.setStr("sky_glass_189_applied", "1");
+        }
         applyTheme();
         makeChannel();
         if (Build.VERSION.SDK_INT >= 24 && Build.VERSION.SDK_INT < 29) {
@@ -886,10 +893,10 @@ public class MainActivity extends Screens {
         urlBar = field("Введите адрес или поисковый запрос");
         GradientDrawable addressGlass = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{dark ? 0xDD29263A : 0xF7FFFFFF,
-                        dark ? 0xEE211F31 : 0xF3F9F6FF});
+                new int[]{dark ? 0xDD183044 : 0xEFFFFFFF,
+                        dark ? 0xEE102638 : 0xDDF0FAFF});
         addressGlass.setCornerRadius(dp(22));
-        addressGlass.setStroke(dp(1), dark ? 0x667F70B8 : 0x887D6BC2);
+        addressGlass.setStroke(dp(1), dark ? 0x6676C8F2 : 0x8878C8EE);
         urlBar.setBackground(addressGlass);
         if (Build.VERSION.SDK_INT >= 21) urlBar.setElevation(dp(2));
         row.addView(urlBar, new LinearLayout.LayoutParams(0, WRAP, 1f));
@@ -1290,10 +1297,10 @@ public class MainActivity extends Screens {
         b.setGravity(Gravity.CENTER);
         // Floating glass dock: translucent gradient, fine highlight and soft elevation.
         GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                dark ? new int[]{0xF02B283D, 0xE91B192A}
-                        : new int[]{0xF7FFFFFF, 0xEDEFEAFF});
+                dark ? new int[]{0xF01B3B50, 0xE912293B}
+                        : new int[]{0xEFFFFFFF, 0xDDE3F6FF});
         glass.setCornerRadius(dp(30));
-        glass.setStroke(dp(1), dark ? 0x667F70B8 : 0xA6FFFFFF);
+        glass.setStroke(dp(1), dark ? 0x6676C8F2 : 0xAAFFFFFF);
         b.setBackground(glass);
         if (Build.VERSION.SDK_INT >= 21) {
             b.setElevation(dp(12));
@@ -1358,10 +1365,10 @@ public class MainActivity extends Screens {
 
     GradientDrawable navBubble() {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                dark ? new int[]{0xCC48415F, 0xAA302B43}
-                        : new int[]{0xDDF0EAFE, 0xBBDDD5F4});
+                dark ? new int[]{0xCC24516B, 0xAA17364A}
+                        : new int[]{0xDDF2FBFF, 0xBBD5EEFA});
         d.setShape(GradientDrawable.OVAL);
-        d.setStroke(dp(1), dark ? 0x447F70B8 : 0x66FFFFFF);
+        d.setStroke(dp(1), dark ? 0x4476C8F2 : 0x88FFFFFF);
         return d;
     }
 
@@ -1370,11 +1377,7 @@ public class MainActivity extends Screens {
         item.setContentDescription(label);
         item.addView(icon, new FrameLayout.LayoutParams(dp(sizeDp), dp(sizeDp), Gravity.CENTER));
         item.setOnClickListener(v -> {
-            item.animate().cancel();
-            item.setScaleX(0.94f);
-            item.setScaleY(0.94f);
-            item.animate().scaleX(1f).scaleY(1f).setDuration(ms(190))
-                    .setInterpolator(new OvershootInterpolator(1.35f)).start();
+            AnimationManager.dockPress(item, ms(190));
             if (l != null) l.onClick(v);
         });
         rip(item, 30);
@@ -1415,6 +1418,15 @@ public class MainActivity extends Screens {
         if (!t.priv) w.addJavascriptInterface(new NotifBridge(t), "HerNotify");
 
         w.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (request != null && AdBlockManager.shouldBlock(store, request.getUrl().toString())) {
+                    return new WebResourceResponse("text/plain", "utf-8",
+                            new ByteArrayInputStream(new byte[0]));
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
@@ -1514,7 +1526,14 @@ public class MainActivity extends Screens {
             public void onProgressChanged(WebView v, int p) {
                 if (t == cur) {
                     progress.setProgress(p);
-                    progress.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
+                    if (p < 100 && progress.getVisibility() != View.VISIBLE) {
+                        progress.setAlpha(0f);
+                        progress.setVisibility(View.VISIBLE);
+                    }
+                    AnimationManager.progress(progress, p, ms(140));
+                    if (p >= 100) progress.postDelayed(() -> {
+                        if (progress.getProgress() >= 100) progress.setVisibility(View.GONE);
+                    }, ms(160));
                 }
             }
 
@@ -1749,10 +1768,7 @@ public class MainActivity extends Screens {
             t.pendingUrl = null;
             t.web.loadUrl(pu);
         }
-        content.setAlpha(0.45f);
-        content.setTranslationY(dp(7));
-        content.animate().alpha(1f).translationY(0f).setDuration(ms(260))
-                .setInterpolator(new DecelerateInterpolator(1.6f)).start();
+        AnimationManager.enterPage(content, ms(260));
         homeSearch.setText(tr(""));
         findBar.setVisibility(View.GONE);
         String u = t.web.getUrl();
@@ -2743,6 +2759,10 @@ public class MainActivity extends Screens {
         boolean translated = host.endsWith(".translate.goog") && cur.origUrl != null;
         c.addView(pageRow("\uD83C\uDF10", translated ? "Показать оригинал" : "Перевести", false,
                 () -> translatePage(), dlg));
+        c.addView(pageRow("\uD83D\uDCD6", "Режим чтения", "1".equals(store.getStr("reader_mode", "0")),
+                () -> toggleReaderMode(), dlg));
+        c.addView(pageRow("\uD83D\uDEE1", AdBlockManager.isEnabled(store) ? "Блокировка рекламы: включена" : "Блокировка рекламы: выключена",
+                AdBlockManager.isEnabled(store), () -> toggleAdBlock(), dlg));
 
         dlg.setContentView(c);
         Window w = dlg.getWindow();
@@ -2765,6 +2785,24 @@ public class MainActivity extends Screens {
         dlg.show();
         c.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(ms(180))
                 .setInterpolator(new DecelerateInterpolator()).start();
+    }
+
+    void toggleReaderMode() {
+        if (cur == null || cur.home || cur.web == null) return;
+        boolean enabled = !"1".equals(store.getStr("reader_mode", "0"));
+        store.setStr("reader_mode", enabled ? "1" : "0");
+        String script = enabled
+                ? "(function(){var id='hb-reader-mode';var old=document.getElementById(id);if(old)old.remove();var s=document.createElement('style');s.id=id;s.textContent='html{background:#f4f8fb!important}body{max-width:760px!important;margin:24px auto!important;padding:24px!important;background:#fff!important;color:#172b3a!important;font:19px/1.75 Georgia,serif!important;box-shadow:0 8px 36px rgba(20,80,120,.12)!important}img,video,iframe,nav,header,footer,aside,[role=navigation],[class*=ad],[id*=ad]{max-width:100%}';document.head.appendChild(s);})();"
+                : "(function(){var s=document.getElementById('hb-reader-mode');if(s)s.remove();})();";
+        cur.web.evaluateJavascript(script, null);
+        toast(enabled ? "Режим чтения включён" : "Режим чтения выключен");
+    }
+
+    void toggleAdBlock() {
+        boolean enabled = !AdBlockManager.isEnabled(store);
+        AdBlockManager.setEnabled(store, enabled);
+        toast(enabled ? "Блокировка рекламы включена" : "Блокировка рекламы выключена");
+        if (cur != null && !cur.home && cur.web != null) cur.web.reload();
     }
 
     // ---------------------------------------------------------------- главное меню

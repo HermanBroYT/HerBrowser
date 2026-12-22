@@ -12,9 +12,14 @@ final class ThemeManager {
         new Preset("lavender_glass", "Lavender Glass", "light", 0xFF9270D8, 0xFFF5F1FC),
         new Preset("minimal_white", "Minimal White", "light", 0xFF555B66, 0xFFF8F9FB),
         new Preset("dark_neon", "Dark Neon", "dark", 0xFF9B7BFF, 0xFF15131D),
-        new Preset("sky_glass", "Sky Glass", "light", 0xFF398BD8, 0xFFEFF7FF)
+        new Preset("sky_glass", "Sky Glass", "light", 0xFF168FD2, 0xFFEAF7FF)
     };
     private ThemeManager() {}
+    static Preset find(String id) {
+        if (id == null) return null;
+        for (Preset preset : PRESETS) if (id.equals(preset.id)) return preset;
+        return null;
+    }
     static void apply(Store store, Preset preset) {
         if (store == null || preset == null) return;
         store.setStr("theme", preset.mode);
