@@ -575,11 +575,7 @@ abstract class Base extends Activity {
     }
 
     boolean pcDeny(String k) {
-        boolean active = pcActive();
-        boolean denied = "priv".equals(k)
-                ? ParentalControl.blocksPrivateTabs(store, active)
-                : active && pcBlocks(k);
-        if (denied) {
+        if (pcActive() && pcBlocks(k)) {
             toast("Запрещено родительским контролем");
             return true;
         }
@@ -597,7 +593,12 @@ abstract class Base extends Activity {
     }
 
     boolean isBlockedHost(String h) {
-        return ParentalControl.isHostBlocked(store, h, pcActive());
+        if (h == null || h.isEmpty() || !pcActive()) return false;
+        h = h.toLowerCase(Locale.ROOT);
+        for (String[] e : store.list("pc_sites")) {
+            if (h.equals(e[0]) || h.endsWith("." + e[0])) return true;
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- данные

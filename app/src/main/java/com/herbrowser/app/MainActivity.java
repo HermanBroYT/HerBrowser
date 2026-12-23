@@ -66,7 +66,6 @@ import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -82,7 +81,6 @@ import android.widget.VideoView;
 import android.widget.Toast;
 
 import java.io.File;
-import java.io.ByteArrayInputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -146,11 +144,6 @@ public class MainActivity extends Screens {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         store = new Store(this);
-        // Apply the explicitly selected Sky Glass preset once; later user theme changes are preserved.
-        if (!"1".equals(store.getStr("sky_glass_189_applied", "0"))) {
-            ThemeManager.apply(store, ThemeManager.find("sky_glass"));
-            store.setStr("sky_glass_189_applied", "1");
-        }
         applyTheme();
         makeChannel();
         if (Build.VERSION.SDK_INT >= 24 && Build.VERSION.SDK_INT < 29) {
@@ -891,14 +884,6 @@ public class MainActivity extends Screens {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(12), dp(8), dp(4), dp(6));
         urlBar = field("Введите адрес или поисковый запрос");
-        GradientDrawable addressGlass = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{dark ? 0xDD183044 : 0xEFFFFFFF,
-                        dark ? 0xEE102638 : 0xDDF0FAFF});
-        addressGlass.setCornerRadius(dp(22));
-        addressGlass.setStroke(dp(1), dark ? 0x6676C8F2 : 0x8878C8EE);
-        urlBar.setBackground(addressGlass);
-        if (Build.VERSION.SDK_INT >= 21) urlBar.setElevation(dp(2));
         row.addView(urlBar, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
         reloadBtn = tv("\u21BB", 24, accent);
@@ -1058,15 +1043,20 @@ public class MainActivity extends Screens {
         col.setPadding(dp(20), dp(16), dp(20), dp(20));
         fadeViews.clear();
 
-        // Compact circular weather button: icon only, no temperature or label.
-        weatherChip = tv("\u2601", 23, text);
+        // Фирменная текстовая кнопка погоды: всегда показывает «Погода», не Unicode-иконку.
+        weatherChip = tv("Погода", 14, text);
+        weatherChip.setTypeface(null, Typeface.BOLD);
         weatherChip.setGravity(Gravity.CENTER);
+        weatherChip.setSingleLine(true);
         weatherChip.setContentDescription("Открыть погоду");
-        GradientDrawable weatherBg = new GradientDrawable();
-        weatherBg.setShape(GradientDrawable.OVAL);
-        weatherBg.setColor(card);
-        weatherBg.setStroke(dp(1), dark ? 0xFF684A91 : 0xFFD8C4F2);
+        weatherChip.setPadding(dp(16), 0, dp(16), 0);
+        GradientDrawable weatherBg = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                dark ? new int[]{0xFF34204F, 0xFF242044} : new int[]{0xFFF0E5FF, 0xFFE5EDFF});
+        weatherBg.setCornerRadius(dp(24));
+        weatherBg.setStroke(dp(1), dark ? 0xFF8C5BD1 : 0xFFB99AE8);
         weatherChip.setBackground(weatherBg);
+        if (Build.VERSION.SDK_INT >= 21) weatherChip.setElevation(dp(3));
         rip(weatherChip, 24);
         press(weatherChip);
         weatherChip.setOnClickListener(v -> {
@@ -1078,7 +1068,7 @@ public class MainActivity extends Screens {
         });
         LinearLayout homeTop = new LinearLayout(this);
         homeTop.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams weatherLp = new LinearLayout.LayoutParams(dp(46), dp(46));
+        LinearLayout.LayoutParams weatherLp = new LinearLayout.LayoutParams(WRAP, dp(46));
         weatherLp.rightMargin = dp(10);
         homeTop.addView(weatherChip, weatherLp);
         TextView wallpaperBtn = tv("Обои", 14, accent);
@@ -1295,37 +1285,27 @@ public class MainActivity extends Screens {
     View buildBottomBar() {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER);
-        // Floating glass dock: translucent gradient, fine highlight and soft elevation.
-        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                dark ? new int[]{0xF01B3B50, 0xE912293B}
-                        : new int[]{0xEFFFFFFF, 0xDDE3F6FF});
-        glass.setCornerRadius(dp(30));
-        glass.setStroke(dp(1), dark ? 0x6676C8F2 : 0xAAFFFFFF);
-        b.setBackground(glass);
-        if (Build.VERSION.SDK_INT >= 21) {
-            b.setElevation(dp(12));
-            b.setClipToOutline(true);
-        }
-        b.setPadding(dp(7), dp(6), dp(7), dp(6));
+        b.setBackground(box(dark ? 0xFF242236 : 0xFFF4F0FC, 100));
+        b.setPadding(dp(6), dp(5), dp(6), dp(5));
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(MATCH, WRAP);
         outer.setMargins(dp(12), dp(4), dp(12), dp(8));
 
         backBtn = new Ico(this, Ico.LEFT, accent);
-        backBtn.setBackground(navBubble());
+        backBtn.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
         fwdBtn = new Ico(this, Ico.RIGHT, accent);
-        fwdBtn.setBackground(navBubble());
+        fwdBtn.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
         TextView search = tv("\uD83D\uDD0D", 27, accent);
         search.setGravity(Gravity.CENTER);
-        search.setBackground(navBubble());
+        search.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
         tabsBox = tv("1", 20, accent);
         tabsBox.setTypeface(null, Typeface.BOLD);
         tabsBox.setGravity(Gravity.CENTER);
-        GradientDrawable tb = navBubble();
-        tb.setStroke(dp(1), accent);
+        GradientDrawable tb = circle(dark ? 0xFF39354F : 0xFFE9E2FA);
+        tb.setStroke(dp(2), accent);
         tabsBox.setBackground(tb);
         TextView menu = tv("\u2630", 30, accent);
         menu.setGravity(Gravity.CENTER);
-        menu.setBackground(navBubble());
+        menu.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
 
         b.addView(navItem(backBtn, 58, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
         View forwardItem = navItem(fwdBtn, 58, "Вперёд", v -> {
@@ -1363,23 +1343,10 @@ public class MainActivity extends Screens {
                 .show();
     }
 
-    GradientDrawable navBubble() {
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                dark ? new int[]{0xCC24516B, 0xAA17364A}
-                        : new int[]{0xDDF2FBFF, 0xBBD5EEFA});
-        d.setShape(GradientDrawable.OVAL);
-        d.setStroke(dp(1), dark ? 0x4476C8F2 : 0x88FFFFFF);
-        return d;
-    }
-
     View navItem(View icon, int sizeDp, String label, View.OnClickListener l) {
         FrameLayout item = new FrameLayout(this);
-        item.setContentDescription(label);
         item.addView(icon, new FrameLayout.LayoutParams(dp(sizeDp), dp(sizeDp), Gravity.CENTER));
-        item.setOnClickListener(v -> {
-            AnimationManager.dockPress(item, ms(190));
-            if (l != null) l.onClick(v);
-        });
+        item.setOnClickListener(l);
         rip(item, 30);
         press(item);
         return item;
@@ -1411,22 +1378,15 @@ public class MainActivity extends Screens {
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         // Включаем встроенную защиту WebView на Android 8.0 и новее.
-        BrowserSecurity.configure(w, s);
+        if (Build.VERSION.SDK_INT >= 26) {
+            try { s.setSafeBrowsingEnabled(true); } catch (Exception ignored) { }
+        }
         if (t.priv) s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         if (!t.priv) w.addJavascriptInterface(new NotifBridge(t), "HerNotify");
 
         w.setWebViewClient(new WebViewClient() {
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if (request != null && AdBlockManager.shouldBlock(store, request.getUrl().toString())) {
-                    return new WebResourceResponse("text/plain", "utf-8",
-                            new ByteArrayInputStream(new byte[0]));
-                }
-                return super.shouldInterceptRequest(view, request);
-            }
-
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
@@ -1526,14 +1486,7 @@ public class MainActivity extends Screens {
             public void onProgressChanged(WebView v, int p) {
                 if (t == cur) {
                     progress.setProgress(p);
-                    if (p < 100 && progress.getVisibility() != View.VISIBLE) {
-                        progress.setAlpha(0f);
-                        progress.setVisibility(View.VISIBLE);
-                    }
-                    AnimationManager.progress(progress, p, ms(140));
-                    if (p >= 100) progress.postDelayed(() -> {
-                        if (progress.getProgress() >= 100) progress.setVisibility(View.GONE);
-                    }, ms(160));
+                    progress.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
                 }
             }
 
@@ -1681,7 +1634,7 @@ public class MainActivity extends Screens {
     @Override
     void newTab(boolean priv) {
         if (priv && pcDeny("priv")) return;
-        if (!TabManager.canCreate(tabs)) {
+        if (tabs.size() >= 20) {
             toast("Достигнут лимит: 20 открытых вкладок");
             return;
         }
@@ -1737,7 +1690,7 @@ public class MainActivity extends Screens {
         } catch (Exception ex) {
             ci = 0;
         }
-        select(tabs.get(TabManager.safeSelectedIndex(ci, tabs.size())));
+        select(tabs.get(Math.max(0, Math.min(ci, tabs.size() - 1))));
     }
 
     void captureThumb(Tab t) {
@@ -1768,7 +1721,8 @@ public class MainActivity extends Screens {
             t.pendingUrl = null;
             t.web.loadUrl(pu);
         }
-        AnimationManager.enterPage(content, ms(260));
+        content.setAlpha(0.3f);
+        content.animate().alpha(1f).setDuration(ms(240)).start();
         homeSearch.setText(tr(""));
         findBar.setVisibility(View.GONE);
         String u = t.web.getUrl();
@@ -2189,12 +2143,12 @@ public class MainActivity extends Screens {
         }
         String provider = store.getStr("weather_provider", "yandex");
         if ("custom".equals(provider)) {
-            weatherChip.setText(tr("\\u2601 Открыть погоду"));
+            weatherChip.setText("Погода");
             return;
         }
         Location loc = lastLocation();
         if (loc == null) {
-            weatherChip.setText(tr("\\u2601 Нужно местоположение"));
+            weatherChip.setText("Погода");
             return;
         }
         final double lat = loc.getLatitude();
@@ -2759,10 +2713,6 @@ public class MainActivity extends Screens {
         boolean translated = host.endsWith(".translate.goog") && cur.origUrl != null;
         c.addView(pageRow("\uD83C\uDF10", translated ? "Показать оригинал" : "Перевести", false,
                 () -> translatePage(), dlg));
-        c.addView(pageRow("\uD83D\uDCD6", "Режим чтения", "1".equals(store.getStr("reader_mode", "0")),
-                () -> toggleReaderMode(), dlg));
-        c.addView(pageRow("\uD83D\uDEE1", AdBlockManager.isEnabled(store) ? "Блокировка рекламы: включена" : "Блокировка рекламы: выключена",
-                AdBlockManager.isEnabled(store), () -> toggleAdBlock(), dlg));
 
         dlg.setContentView(c);
         Window w = dlg.getWindow();
@@ -2785,24 +2735,6 @@ public class MainActivity extends Screens {
         dlg.show();
         c.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(ms(180))
                 .setInterpolator(new DecelerateInterpolator()).start();
-    }
-
-    void toggleReaderMode() {
-        if (cur == null || cur.home || cur.web == null) return;
-        boolean enabled = !"1".equals(store.getStr("reader_mode", "0"));
-        store.setStr("reader_mode", enabled ? "1" : "0");
-        String script = enabled
-                ? "(function(){var id='hb-reader-mode';var old=document.getElementById(id);if(old)old.remove();var s=document.createElement('style');s.id=id;s.textContent='html{background:#f4f8fb!important}body{max-width:760px!important;margin:24px auto!important;padding:24px!important;background:#fff!important;color:#172b3a!important;font:19px/1.75 Georgia,serif!important;box-shadow:0 8px 36px rgba(20,80,120,.12)!important}img,video,iframe,nav,header,footer,aside,[role=navigation],[class*=ad],[id*=ad]{max-width:100%}';document.head.appendChild(s);})();"
-                : "(function(){var s=document.getElementById('hb-reader-mode');if(s)s.remove();})();";
-        cur.web.evaluateJavascript(script, null);
-        toast(enabled ? "Режим чтения включён" : "Режим чтения выключен");
-    }
-
-    void toggleAdBlock() {
-        boolean enabled = !AdBlockManager.isEnabled(store);
-        AdBlockManager.setEnabled(store, enabled);
-        toast(enabled ? "Блокировка рекламы включена" : "Блокировка рекламы выключена");
-        if (cur != null && !cur.home && cur.web != null) cur.web.reload();
     }
 
     // ---------------------------------------------------------------- главное меню

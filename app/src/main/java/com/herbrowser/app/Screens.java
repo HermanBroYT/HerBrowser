@@ -97,14 +97,14 @@ abstract class Screens extends Base {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(12), dp(16), dp(22));
-        String[] g = {"\uD83C\uDFA8", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\uD83C\uDF10", "\u2139"};
-        String[] n = {"Оформление", "Память", "Уведомления сайтов", "Экономия аккумулятора", "Погода", "Безопасность", "Язык", "О приложении"};
-        String[] ds = {"Тема и свои цвета", "Кэш и сохранённые данные",
+        String[] g = {"\uD83C\uDFA8", "\uD83E\uDDED", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\uD83C\uDF10", "\u2139"};
+        String[] n = {"Оформление", "Навигация", "Память", "Уведомления сайтов", "Экономия аккумулятора", "Погода", "Безопасность", "Язык", "О приложении"};
+        String[] ds = {"Тема и свои цвета", "Панель, кнопки и быстрые действия", "Кэш и сохранённые данные",
                 "Сайты и мессенджеры", "Включать при низком заряде",
                 "Яндекс.Погода слева вверху",
                 "Родительский контроль, защита, установки",
                 "Русский и English (United States)", "Версия и сведения"};
-        final Runnable[] acts = {() -> showThemeScreen(true), () -> showMemoryScreen(),
+        final Runnable[] acts = {() -> showThemeScreen(true), () -> showNavigationSettings(), () -> showMemoryScreen(),
                 () -> showNotifScreen(), () -> showSaverScreen(), () -> showWeatherSettings(),
                 () -> showSecurityScreen(), () -> showLanguageSettings(), () -> showAboutScreen()};
         for (int i = 0; i < n.length; i++) {
@@ -114,6 +114,42 @@ abstract class Screens extends Base {
             body.addView(menuRow(g[i], n[i], ds[i], v -> acts[idx].run()), rowLp);
         }
         settingsDlg = screen("Настройки", body, animate);
+    }
+
+    /** Настройки нижней панели навигации. */
+    void showNavigationSettings() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(16), dp(12), dp(16), dp(22));
+        body.addView(secRow("↔", "Кнопка «Вперёд»",
+                "Выбрать действие для кнопки навигации", "›",
+                v -> editNavigationAction("forward")));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        lp.topMargin = dp(10);
+        body.addView(secRow("⌕", "Кнопка поиска",
+                "Настроить быстрое действие кнопки поиска", "›",
+                v -> editNavigationAction("search")), lp);
+        TextView hint = tv("Подсказка: удерживайте кнопку «Вперёд» или «Поиск» на панели, чтобы быстро изменить её действие.", 13, sub);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        hp.topMargin = dp(16);
+        body.addView(hint, hp);
+        screen("Навигация", body, true);
+    }
+
+    void editNavigationAction(String key) {
+        final String[] choices = key.equals("forward")
+                ? new String[]{"Стандартное действие: Вперёд", "Открыть поиск"}
+                : new String[]{"Стандартное действие: Поиск", "Перейти вперёд"};
+        int selected = "alternate".equals(store.getStr("nav_" + key, "default")) ? 1 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle(key.equals("forward") ? "Кнопка «Вперёд»" : "Кнопка «Поиск»")
+                .setSingleChoiceItems(choices, selected, (dialog, which) -> {
+                    store.setStr("nav_" + key, which == 0 ? "default" : "alternate");
+                    toast("Настройка сохранена");
+                    dialog.dismiss();
+                })
+                .setNegativeButton(tr("Отмена"), null)
+                .show();
     }
 
     /** Выбор языка с фирменным подтверждением и перезапуском приложения. */
@@ -203,39 +239,6 @@ abstract class Screens extends Base {
             chips.addView(c, cp);
         }
         body.addView(chips);
-
-        TextView presetTitle = tv("Готовые стили", 16, text);
-        presetTitle.setTypeface(null, Typeface.BOLD);
-        LinearLayout.LayoutParams presetTitleLp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        presetTitleLp.topMargin = dp(20);
-        body.addView(presetTitle, presetTitleLp);
-        TextView presetHint = tv("Выберите оформление одним нажатием", 12, sub);
-        body.addView(presetHint);
-        for (final ThemeManager.Preset preset : ThemeManager.PRESETS) {
-            LinearLayout presetRow = new LinearLayout(this);
-            presetRow.setGravity(Gravity.CENTER_VERTICAL);
-            presetRow.setPadding(dp(14), dp(12), dp(14), dp(12));
-            presetRow.setBackground(box(card, 16));
-            LinearLayout.LayoutParams presetLp = new LinearLayout.LayoutParams(MATCH, WRAP);
-            presetLp.topMargin = dp(8);
-            View swatch = new View(this);
-            swatch.setBackground(box(preset.accent, 12));
-            presetRow.addView(swatch, new LinearLayout.LayoutParams(dp(34), dp(34)));
-            TextView presetName = tv(preset.title, 14, text);
-            presetName.setTypeface(null, Typeface.BOLD);
-            LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-            nameLp.leftMargin = dp(12);
-            presetRow.addView(presetName, nameLp);
-            TextView selected = tv(preset.id.equals(store.getStr("theme_preset", "")) ? "✓" : "›", 20, accent);
-            presetRow.addView(selected);
-            rip(presetRow, 16);
-            press(presetRow);
-            presetRow.setOnClickListener(v -> {
-                ThemeManager.apply(store, preset);
-                recolor();
-            });
-            body.addView(presetRow, presetLp);
-        }
 
         body.addView(colorSection("Основной цвет", "c_accent", ACCENTS));
         body.addView(colorSection("Цвет фона", "c_bg", BGS));
