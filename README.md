@@ -42,6 +42,16 @@
 - Компактная круглая кнопка погоды со значком без температуры и подписи.
 
 
-## Internal 1.8.9 update
+## Visual update 1.8.9
+- Added a Navigation section to Settings for configuring existing navigation button actions.
+- Refreshed the HerBrowser app icon with a festive purple H design.
+- Retained the existing parental-control and security screens.
+- Version remains 1.8.9 (versionCode 24).
 
-The Java package includes `BrowserSecurity`, `ParentalControl`, `ThemeManager`, and `TabManager` helper classes. The Appearance screen includes four selectable presets, and the five-button bottom navigation uses a translucent glass surface. The Android version remains `1.8.9` (version code `24`). See `UPDATE-1.8.9-DESIGN-SECURITY.md` for details.
+
+## Visual polish
+- Home-screen weather button now displays the text «Погода» instead of a cloud Unicode glyph.
+- Its visual treatment is a rounded purple/blue gradient pill.
+- Weather-provider click behavior and weather settings remain unchanged.
+- Existing press feedback and screen transitions are retained.
+- Version remains 1.8.9 / versionCode 24.
