@@ -205,15 +205,18 @@ abstract class Screens extends Base {
                 .show();
     }
 
-    /** Выбор цвета: обновляется экран «Оформление», всё приложение обновится при выходе. */
+    /** Применяет выбранную палитру сразу ко всему приложению, не дожидаясь закрытия настроек. */
     void recolor() {
         View decor = getWindow().getDecorView();
-        decor.animate().alpha(0.82f).setDuration(ms(90)).withEndAction(() -> {
+        decor.animate().alpha(0.72f).setDuration(ms(100)).withEndAction(() -> {
             applyTheme();
-            decor.animate().alpha(1f).setDuration(ms(220))
+            // Пересоздаём основное содержимое, чтобы фон, карточки, панели и текст
+            // одновременно перешли на выбранную палитру.
+            reloadMainUi();
+            decor.animate().alpha(1f).setDuration(ms(240))
                     .setInterpolator(new DecelerateInterpolator()).start();
+            showThemeScreen(false);
         }).start();
-        showThemeScreen(false);
     }
 
     /** Нажали «назад» в «Оформлении»: обновляем всё приложение сразу. */
@@ -810,14 +813,16 @@ abstract class Screens extends Base {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
         body.setPadding(dp(24), dp(40), dp(24), dp(24));
-        TextView logo = tv("H\u2665", 34, Color.WHITE);
-        logo.setTypeface(null, Typeface.BOLD);
-        logo.setGravity(Gravity.CENTER);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.herbrowser_festive_icon);
+        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        logo.setContentDescription("Новогодняя эмблема HerBrowser");
         GradientDrawable lg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xFFFF5FA8, brand});
         lg.setCornerRadius(dp(22));
         logo.setBackground(lg);
-        body.addView(logo, new LinearLayout.LayoutParams(dp(96), dp(96)));
+        logo.setClipToOutline(true);
+        body.addView(logo, new LinearLayout.LayoutParams(dp(112), dp(112)));
         TextView n = tv("HerBrowser", 26, text);
         n.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(WRAP, WRAP);

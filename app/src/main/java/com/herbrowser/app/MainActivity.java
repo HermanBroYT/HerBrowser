@@ -395,13 +395,16 @@ public class MainActivity extends Screens {
         welcomeBg.setStroke(dp(1), 0xFF8E24FF);
         c.setBackground(welcomeBg);
 
-        final TextView ic = tv("\uD83C\uDF10", 48, Color.WHITE);
-        ic.setGravity(Gravity.CENTER);
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(R.drawable.herbrowser_festive_icon);
+        ic.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ic.setContentDescription("Новогодняя эмблема HerBrowser");
         GradientDrawable logoBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xFFB32CFF, 0xFF4A00C8});
         logoBg.setCornerRadius(dp(28));
         logoBg.setStroke(dp(1), 0xFFFF8AFF);
         ic.setBackground(logoBg);
+        ic.setClipToOutline(true);
         c.addView(ic, new LinearLayout.LayoutParams(dp(104), dp(104)));
 
         TextView t1 = tv("Добро пожаловать!", 24, Color.WHITE);
