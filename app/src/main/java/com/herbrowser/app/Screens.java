@@ -97,6 +97,30 @@ abstract class Screens extends Base {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(12), dp(16), dp(22));
+        // Компактная праздничная шапка раздела настроек.
+        LinearLayout settingsHero = new LinearLayout(this);
+        settingsHero.setGravity(Gravity.CENTER_VERTICAL);
+        settingsHero.setPadding(dp(12), dp(10), dp(14), dp(10));
+        GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                dark ? new int[]{0xFF3B176B, 0xFF21163D} : new int[]{0xFF8C35D8, 0xFF5420A8});
+        heroBg.setCornerRadius(dp(24));
+        settingsHero.setBackground(heroBg);
+        ImageView heroIcon = new ImageView(this);
+        heroIcon.setImageResource(R.drawable.herbrowser_festive_icon);
+        heroIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        settingsHero.addView(heroIcon, new LinearLayout.LayoutParams(dp(58), dp(58)));
+        LinearLayout heroText = new LinearLayout(this);
+        heroText.setOrientation(LinearLayout.VERTICAL);
+        heroText.setPadding(dp(12), 0, 0, 0);
+        TextView heroTitle = tv("HerBrowser 1.8.9", 18, Color.WHITE);
+        heroTitle.setTypeface(null, Typeface.BOLD);
+        heroText.addView(heroTitle);
+        heroText.addView(tv("Новогоднее оформление и настройки", 12, 0xFFE9D9FF));
+        settingsHero.addView(heroText, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        heroLp.bottomMargin = dp(14);
+        body.addView(settingsHero, heroLp);
+
         String[] g = {"\uD83C\uDFA8", "\uD83E\uDDED", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\uD83C\uDF10", "\u2139"};
         String[] n = {"Оформление", "Навигация", "Память", "Уведомления сайтов", "Экономия аккумулятора", "Погода", "Безопасность", "Язык", "О приложении"};
         String[] ds = {"Тема и свои цвета", "Панель, кнопки и быстрые действия", "Кэш и сохранённые данные",
@@ -223,20 +247,43 @@ abstract class Screens extends Base {
         for (int i = 0; i < 3; i++) {
             final String val = vals[i];
             boolean sel = val.equals(mode) && !customBg;
-            TextView c = tv(labs[i], 14, sel ? Color.WHITE : text);
-            c.setBackground(box(sel ? brand : card, 20));
-            c.setPadding(dp(14), dp(10), dp(14), dp(10));
-            rip(c, 20);
-            press(c);
-            c.setOnClickListener(v -> {
-                store.setStr("theme", val);
-                store.setStr("c_bg", "");
-                recolor();
+            LinearLayout chip = new LinearLayout(this);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setBackground(box(sel ? brand : card, 20));
+            chip.setPadding(dp(13), dp(10), dp(14), dp(10));
+            View indicator = new View(this);
+            GradientDrawable indicatorBg = new GradientDrawable();
+            indicatorBg.setShape(GradientDrawable.OVAL);
+            indicatorBg.setColor(sel ? Color.WHITE : Color.TRANSPARENT);
+            indicatorBg.setStroke(dp(2), sel ? Color.WHITE : sub);
+            indicator.setBackground(indicatorBg);
+            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(12), dp(12));
+            dotLp.rightMargin = dp(8);
+            chip.addView(indicator, dotLp);
+            TextView label = tv(labs[i], 14, sel ? Color.WHITE : text);
+            chip.addView(label, new LinearLayout.LayoutParams(WRAP, WRAP));
+            rip(chip, 20);
+            press(chip);
+            if (sel) {
+                indicator.setScaleX(0.35f);
+                indicator.setScaleY(0.35f);
+                indicator.animate().scaleX(1f).scaleY(1f).setDuration(ms(240))
+                        .setInterpolator(new DecelerateInterpolator()).start();
+            }
+            chip.setOnClickListener(v -> {
+                if (val.equals(store.getStr("theme", "light")) && store.getStr("c_bg", "").isEmpty()) return;
+                indicator.animate().scaleX(0.1f).scaleY(0.1f).alpha(0f).setDuration(ms(120))
+                        .withEndAction(() -> {
+                            store.setStr("theme", val);
+                            store.setStr("c_bg", "");
+                            recolor();
+                        }).start();
             });
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(WRAP, WRAP);
             cp.topMargin = dp(10);
             cp.rightMargin = dp(8);
-            chips.addView(c, cp);
+            chips.addView(chip, cp);
         }
         body.addView(chips);
 

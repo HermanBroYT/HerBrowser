@@ -1091,18 +1091,15 @@ public class MainActivity extends Screens {
             }
         }
 
-        TextView logo = new TextView(this);
-        logo.setText(tr("H\u2665"));
-        logo.setTextSize(34);
-        logo.setTypeface(null, Typeface.BOLD);
-        logo.setTextColor(Color.WHITE);
-        logo.setGravity(Gravity.CENTER);
-        GradientDrawable lg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFFFF5FA8, brand});
-        lg.setCornerRadius(dp(20));
-        logo.setBackground(lg);
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(84), dp(84));
-        llp.topMargin = dp(36);
+        // Оригинальная новогодняя эмблема пользователя вместо текстовой буквы «Н».
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.herbrowser_festive_icon);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setContentDescription("Новогодняя эмблема HerBrowser");
+        logo.setBackground(box(card, 22));
+        logo.setClipToOutline(true);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(124), dp(124));
+        llp.topMargin = dp(26);
         col.addView(logo, llp);
         fadeViews.add(logo);
 
