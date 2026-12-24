@@ -10,34 +10,34 @@ android {
         applicationId "com.herbrowser.app"
         minSdk 21
         targetSdk 34
-        versionCode 24
-        versionName "1.8.9"
+        versionCode 25
+        versionName "1.9"
         buildConfigField "String", "GH_REPO", "\"${System.getenv('GITHUB_REPOSITORY') ?: ''}\""
     }
 
-    signingConfigs {
-        release {
-            def ks = rootProject.file("herbrowser.jks")
-            def storePw = System.getenv("STORE_PASSWORD")
-            def keyPw = System.getenv("KEY_PASSWORD")
-            def alias = System.getenv("KEY_ALIAS")
-            if (!ks.exists()) {
-                throw new GradleException("Release signing file herbrowser.jks is missing.")
+    def signingFile = rootProject.file("herbrowser.jks")
+    def storePw = System.getenv("STORE_PASSWORD")
+    def keyPw = System.getenv("KEY_PASSWORD")
+    def alias = System.getenv("KEY_ALIAS")
+    def canSignRelease = signingFile.exists() && storePw && keyPw && alias
+
+    if (canSignRelease) {
+        signingConfigs {
+            release {
+                storeFile signingFile
+                storePassword storePw
+                keyAlias alias
+                keyPassword keyPw
             }
-            if (!storePw || !keyPw || !alias) {
-                throw new GradleException("Release signing secrets are missing. Configure STORE_PASSWORD, KEY_PASSWORD and KEY_ALIAS in GitHub Actions.")
-            }
-            storeFile ks
-            storePassword storePw
-            keyAlias alias
-            keyPassword keyPw
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (canSignRelease) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
@@ -57,7 +57,7 @@ android {
 
     applicationVariants.all { variant ->
         variant.outputs.all {
-            outputFileName = "HerBrowser-1.8.9.apk"
+            outputFileName = "HerBrowser-1.9.apk"
         }
     }
 }
