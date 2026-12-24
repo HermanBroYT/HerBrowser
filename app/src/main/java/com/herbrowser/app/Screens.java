@@ -36,6 +36,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ComposeShader;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
@@ -854,6 +855,11 @@ abstract class Screens extends Base {
         LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(MATCH, WRAP);
         up.topMargin = dp(16);
         body.addView(upd, up);
+        body.addView(bigButton("Проверить обновления", () -> checkUpdate(upd)));
+        TextView updateHint = tv("Проверка доступных официальных релизов GitHub. Для работы укажите публичный репозиторий проекта.", 12, sub);
+        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        hintLp.topMargin = dp(8);
+        body.addView(updateHint, hintLp);
         screen("О приложении", body, true);
         checkUpdate(upd);
     }
@@ -1413,6 +1419,10 @@ abstract class Screens extends Base {
     }
 
     void askPin(final Runnable ok) {
+        if ("pattern".equals(store.getStr("pc_auth_type", "pin"))) {
+            showPatternAuth(ok);
+            return;
+        }
         LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);
         final EditText pin=modernField("Введите PIN-код",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         col.addView(pin,new LinearLayout.LayoutParams(MATCH,WRAP));
@@ -1422,16 +1432,123 @@ abstract class Screens extends Base {
     }
 
     void setupPin(final Runnable ok) {
+        new AlertDialog.Builder(this).setTitle("Способ защиты родителей")
+                .setItems(new String[]{"PIN-код (4–8 цифр)", "Графический ключ"}, (d, which) -> {
+                    if (which == 0) setupPinCode(ok);
+                    else setupPatternSetup(ok);
+                }).setNegativeButton("Отмена", null).show();
+    }
+
+    void setupPinCode(final Runnable ok) {
         LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);
         final EditText p1=modernField("Придумайте PIN-код (4–8 цифр)",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         final EditText p2=modernField("Повторите PIN-код",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         for(EditText f:new EditText[]{p1,p2}){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(MATCH,WRAP);lp.bottomMargin=dp(9);col.addView(f,lp);}
         modernDialog("🔒","Установите PIN-код родителя","PIN-код защищает ограничения: ребёнок не сможет их снять. Введите его два раза.",col,"Сохранить",()->{
             String a=p1.getText().toString(),b=p2.getText().toString();
-            if(a.length()<4||a.length()>8){toast("PIN-код должен быть из 4–8 цифр");setupPin(ok);}
-            else if(!a.equals(b)){toast("PIN-коды не совпадают");setupPin(ok);}
-            else{setPin(a);toast("PIN-код установлен");ok.run();}
+            if(a.length()<4||a.length()>8){toast("PIN-код должен быть из 4–8 цифр");setupPinCode(ok);}
+            else if(!a.equals(b)){toast("PIN-коды не совпадают");setupPinCode(ok);}
+            else{setPin(a);store.setStr("pc_auth_type","pin");toast("PIN-код установлен");ok.run();}
         },"Отмена",null);
+    }
+
+    void setupPatternSetup(final Runnable ok) {
+        final PatternPad first = new PatternPad(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(tv("Соедините не менее четырёх точек. Запомните свой графический ключ.", 13, sub));
+        col.addView(first, new LinearLayout.LayoutParams(MATCH, dp(230)));
+        modernDialog("🔐", "Создать графический ключ", "Проведите пальцем по точкам, затем нажмите «Продолжить».", col,
+                "Продолжить", () -> {
+                    final String pattern = first.pattern();
+                    if (pattern.length() < 4) {
+                        toast("Нужно соединить не менее четырёх точек");
+                        setupPatternSetup(ok);
+                        return;
+                    }
+                    confirmPatternSetup(pattern, ok);
+                }, "Отмена", null);
+    }
+
+    void confirmPatternSetup(final String expected, final Runnable ok) {
+        final PatternPad second = new PatternPad(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(tv("Повторите графический ключ для подтверждения.", 13, sub));
+        col.addView(second, new LinearLayout.LayoutParams(MATCH, dp(230)));
+        modernDialog("🔐", "Подтвердите графический ключ", "Нарисуйте тот же рисунок ещё раз.", col,
+                "Сохранить", () -> {
+                    if (!expected.equals(second.pattern())) {
+                        toast("Графические ключи не совпадают");
+                        setupPatternSetup(ok);
+                        return;
+                    }
+                    setParentPattern(expected);
+                    toast("Графический ключ установлен");
+                    ok.run();
+                }, "Отмена", null);
+    }
+
+    void showPatternAuth(final Runnable ok) {
+        final PatternPad pad = new PatternPad(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(tv(parentLabel() + ", нарисуйте графический ключ", 13, sub));
+        col.addView(pad, new LinearLayout.LayoutParams(MATCH, dp(230)));
+        modernDialog("🔐", "Родительский контроль", "Введите графический ключ для продолжения.", col,
+                "Продолжить", () -> {
+                    if (checkPin(pad.pattern())) ok.run();
+                    else { toast("Неверный графический ключ"); showPatternAuth(ok); }
+                }, "Отмена", null);
+    }
+
+    void setParentPattern(String pattern) {
+        byte[] r = new byte[12];
+        new java.security.SecureRandom().nextBytes(r);
+        StringBuilder salt = new StringBuilder();
+        for (byte b : r) salt.append(String.format(Locale.US, "%02x", b));
+        store.setStr("pc_salt", salt.toString());
+        store.setStr("pc_hash", hashPin(pattern, salt.toString()));
+        store.setStr("pc_auth_type", "pattern");
+    }
+
+    /** Минимальный 3×3 графический ключ: сохраняется только солёный SHA-256-хеш. */
+    class PatternPad extends View {
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final ArrayList<Integer> points = new ArrayList<Integer>();
+        final Path path = new Path();
+        boolean tracking;
+        PatternPad(Context context) { super(context); setBackground(box(card, 18)); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        float cx(int i) { return getWidth() * (0.18f + (i % 3) * 0.32f); }
+        float cy(int i) { return getHeight() * (0.18f + (i / 3) * 0.32f); }
+        int hit(float x, float y) {
+            float best = dp(30); int found = -1;
+            for (int i=0;i<9;i++) {
+                float dx=x-cx(i), dy=y-cy(i), d=(float)Math.sqrt(dx*dx+dy*dy);
+                if (d<best) { best=d; found=i; }
+            }
+            return found;
+        }
+        String pattern() { StringBuilder b=new StringBuilder(); for(Integer i:points)b.append(i); return b.toString(); }
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(3)); paint.setColor(accent);
+            if (points.size()>1) {
+                for(int k=1;k<points.size();k++) c.drawLine(cx(points.get(k-1)),cy(points.get(k)),cx(points.get(k)),cy(points.get(k)),paint);
+            }
+            for(int i=0;i<9;i++) {
+                boolean chosen=points.contains(i);
+                paint.setStyle(Paint.Style.FILL); paint.setColor(chosen?accent:sub);
+                c.drawCircle(cx(i),cy(i),dp(chosen?9:6),paint);
+                if(chosen){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));paint.setColor(accent);c.drawCircle(cx(i),cy(i),dp(15),paint);}
+            }
+        }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if(e.getAction()==MotionEvent.ACTION_DOWN){points.clear();path.reset();tracking=true; int i=hit(e.getX(),e.getY()); if(i>=0)points.add(i); invalidate(); return true;}
+            if(e.getAction()==MotionEvent.ACTION_MOVE && tracking){int i=hit(e.getX(),e.getY());if(i>=0&&!points.contains(i))points.add(i);invalidate();return true;}
+            if(e.getAction()==MotionEvent.ACTION_UP){tracking=false;invalidate();return true;}
+            return true;
+        }
     }
 
     View checkRow(String label, final boolean[] st) {
@@ -2074,7 +2191,7 @@ abstract class Screens extends Base {
                     TextView t = tv("Доступна новая версия: " + fTag.replaceAll("^[vV]", ""), 16, text);
                     t.setTypeface(null, Typeface.BOLD);
                     holder.addView(t);
-                    holder.addView(tv("Добавлено: восстановление недавно закрытых вкладок и защита WebView на поддерживаемых версиях Android. Улучшено: восстановление вкладок, обработка сохранённых данных и стабильность.", 13, sub));
+                    holder.addView(tv("HerBrowser 1.9: обновлены экраны и навигация, добавлена отдельная кнопка проверки обновлений, улучшены уведомления и показ информации о версии. Защита WebView Safe Browsing доступна на поддерживаемых устройствах.", 13, sub));
                     holder.addView(bigButton("Обновить приложение", () -> confirmUpdate(fUrl)));
                 } else {
                     holder.addView(tv("\u2705 У вас последняя версия", 14, accent));
@@ -2085,8 +2202,8 @@ abstract class Screens extends Base {
 
     /** Показывает список изменений и предупреждение о ручном возврате на старую версию. */
     void confirmUpdate(final String url) {
-        modernDialog("✨", "HerBrowser 1.8.9 — что нового",
-                "ДОБАВЛЕНО\\n• Круглая нижняя навигация с более мягкими формами.\\n• Более плавные переходы и анимация элементов.\\n• Экран изменений перед установкой обновления.\\n\\nИСПРАВЛЕНО\\n• Подправлены размеры и скругления кнопок навигации.\\n• Улучшено отображение панели на экранах сайтов.\\n• Добавлены пояснения перед установкой и возвратом к старой версии.\\n\\nВНИМАНИЕ: после обновления вернуться на старую версию можно только удалив HerBrowser и установив старую версию заново. При удалении приложения локальные данные могут быть потеряны. Установка старой версии поверх новой может быть запрещена Android.",
+        modernDialog("✨", "HerBrowser 1.9 — что нового",
+                "ДОБАВЛЕНО\\n• Обновлённые экраны и элементы интерфейса.\\n• Кнопка ручной проверки обновлений в разделе «О приложении».\\n• Версия 1.9 и обновлённые сведения о выпуске.\\n\\nУЛУЧШЕНО\\n• Уведомления сайтов показываются, пока HerBrowser открыт.\\n• Нижняя панель получила более лёгкое полупрозрачное оформление.\\n• Обновлена заставка приложения.\\n\\nБЕЗОПАСНОСТЬ\\n• Сохранены предупреждения перед открытием потенциально опасных файлов и небезопасных HTTP-страниц.\\n• Safe Browsing включается средствами Android WebView на поддерживаемых устройствах.\\n\\nВНИМАНИЕ: после обновления вернуться на старую версию можно только удалив HerBrowser и установив старую версию заново. При удалении приложения локальные данные могут быть потеряны. Установка старой версии поверх новой может быть запрещена Android.",
                 null, "Да, я обновлю", () -> startUpdate(url),
                 "Нет, не хочу обновлять!", null);
     }

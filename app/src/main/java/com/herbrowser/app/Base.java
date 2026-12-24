@@ -102,7 +102,7 @@ abstract class Base extends Activity {
         return value;
     }
 
-    static final String VERSION = "1.8.9";
+    static final String VERSION = "1.9";
     static final int PINK = 0xFFE0409A;
     static final int VIOLET = 0xFF8B3FE8;
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
