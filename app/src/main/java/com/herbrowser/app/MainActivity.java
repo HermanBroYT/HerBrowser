@@ -396,7 +396,7 @@ public class MainActivity extends Screens {
         c.setBackground(welcomeBg);
 
         ImageView ic = new ImageView(this);
-        ic.setImageResource(R.drawable.ic_launcher);
+        ic.setImageResource(R.drawable.herbrowser_festive_icon);
         ic.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ic.setContentDescription("Новогодняя эмблема HerBrowser");
         GradientDrawable logoBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -1096,7 +1096,7 @@ public class MainActivity extends Screens {
 
         // Оригинальная новогодняя эмблема пользователя вместо текстовой буквы «Н».
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ic_launcher);
+        logo.setImageResource(R.drawable.herbrowser_festive_icon);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription("Новогодняя эмблема HerBrowser");
         logo.setBackground(box(card, 22));
@@ -1977,7 +1977,7 @@ public class MainActivity extends Screens {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
-        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Скажите, что искать в Яндексе");
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Скажите, что искать");
         try {
             startActivityForResult(i, 77);
         } catch (Exception e) {
@@ -1986,11 +1986,8 @@ public class MainActivity extends Screens {
     }
 
     void yandex(String q) {
-        try {
-            go("https://yandex.ru/search/?text=" + URLEncoder.encode(q, "UTF-8"));
-        } catch (Exception e) {
-            go(q);
-        }
+        String target = searchQueryUrl(q);
+        if (target != null) go(target); else go(q);
     }
 
     // ---------------------------------------------------------------- баннер «разрешите уведомления»

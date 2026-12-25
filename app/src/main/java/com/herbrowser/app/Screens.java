@@ -106,13 +106,13 @@ abstract class Screens extends Base {
         heroBg.setCornerRadius(dp(24));
         settingsHero.setBackground(heroBg);
         ImageView heroIcon = new ImageView(this);
-        heroIcon.setImageResource(R.drawable.ic_launcher);
+        heroIcon.setImageResource(R.drawable.herbrowser_festive_icon);
         heroIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
         settingsHero.addView(heroIcon, new LinearLayout.LayoutParams(dp(58), dp(58)));
         LinearLayout heroText = new LinearLayout(this);
         heroText.setOrientation(LinearLayout.VERTICAL);
         heroText.setPadding(dp(12), 0, 0, 0);
-        TextView heroTitle = tv("HerBrowser 1.8.9", 18, Color.WHITE);
+        TextView heroTitle = tv("HerBrowser 1.9", 18, Color.WHITE);
         heroTitle.setTypeface(null, Typeface.BOLD);
         heroText.addView(heroTitle);
         heroText.addView(tv("Новогоднее оформление и настройки", 12, 0xFFE9D9FF));
@@ -153,11 +153,29 @@ abstract class Screens extends Base {
         body.addView(secRow("⌕", "Кнопка поиска",
                 "Настроить быстрое действие кнопки поиска", "›",
                 v -> editNavigationAction("search")), lp);
+        String engine = "google".equals(store.getStr("search_engine", "yandex")) ? "Google" : "Яндекс";
+        LinearLayout.LayoutParams engineLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        engineLp.topMargin = dp(10);
+        body.addView(secRow("🌐", "Поисковая система", "Выберите Google или Яндекс для поиска", engine,
+                v -> editSearchEngine()), engineLp);
         TextView hint = tv("Подсказка: удерживайте кнопку «Вперёд» или «Поиск» на панели, чтобы быстро изменить её действие.", 13, sub);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(MATCH, WRAP);
         hp.topMargin = dp(16);
         body.addView(hint, hp);
         screen("Навигация", body, true);
+    }
+
+    void editSearchEngine() {
+        final String[] values = {"yandex", "google"};
+        final String[] labels = {"Яндекс", "Google"};
+        int selected = "google".equals(store.getStr("search_engine", "yandex")) ? 1 : 0;
+        new AlertDialog.Builder(this).setTitle("Поисковая система")
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    store.setStr("search_engine", values[which]);
+                    toast("Поисковая система: " + labels[which]);
+                    dialog.dismiss();
+                    showNavigationSettings();
+                }).setNegativeButton(tr("Отмена"), null).show();
     }
 
     void editNavigationAction(String key) {
@@ -814,7 +832,7 @@ abstract class Screens extends Base {
         body.setGravity(Gravity.CENTER_HORIZONTAL);
         body.setPadding(dp(24), dp(40), dp(24), dp(24));
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ic_launcher);
+        logo.setImageResource(R.drawable.herbrowser_festive_icon);
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         logo.setContentDescription("Новогодняя эмблема HerBrowser");
         GradientDrawable lg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -2085,7 +2103,7 @@ abstract class Screens extends Base {
 
     /** Показывает список изменений и предупреждение о ручном возврате на старую версию. */
     void confirmUpdate(final String url) {
-        modernDialog("✨", "HerBrowser 1.8.9 — что нового",
+        modernDialog("✨", "HerBrowser 1.9 — что нового",
                 "ДОБАВЛЕНО\\n• Круглая нижняя навигация с более мягкими формами.\\n• Более плавные переходы и анимация элементов.\\n• Экран изменений перед установкой обновления.\\n\\nИСПРАВЛЕНО\\n• Подправлены размеры и скругления кнопок навигации.\\n• Улучшено отображение панели на экранах сайтов.\\n• Добавлены пояснения перед установкой и возвратом к старой версии.\\n\\nВНИМАНИЕ: после обновления вернуться на старую версию можно только удалив HerBrowser и установив старую версию заново. При удалении приложения локальные данные могут быть потеряны. Установка старой версии поверх новой может быть запрещена Android.",
                 null, "Да, я обновлю", () -> startUpdate(url),
                 "Нет, не хочу обновлять!", null);

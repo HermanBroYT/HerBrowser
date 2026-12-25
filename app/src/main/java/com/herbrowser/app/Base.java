@@ -73,6 +73,20 @@ abstract class Base extends Activity {
     }
 
     /** Russian-to-English UI dictionary used when English is selected. */
+    /** Builds a search URL using the engine selected in Navigation settings. */
+    String searchQueryUrl(String query) {
+        try {
+            String encoded = URLEncoder.encode(query, "UTF-8");
+            String engine = getSharedPreferences("herbrowser", MODE_PRIVATE)
+                    .getString("search_engine", "yandex");
+            return "google".equals(engine)
+                    ? "https://www.google.com/search?q=" + encoded
+                    : "https://yandex.ru/search/?text=" + encoded;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     String tr(String value) {
         if (value == null || !"en-US".equals(getSharedPreferences("herbrowser", MODE_PRIVATE).getString("app_language", "ru"))) return value;
         String[][] pairs = {
@@ -102,7 +116,7 @@ abstract class Base extends Activity {
         return value;
     }
 
-    static final String VERSION = "1.8.9";
+    static final String VERSION = "1.9";
     static final int PINK = 0xFFE0409A;
     static final int VIOLET = 0xFF8B3FE8;
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
