@@ -136,7 +136,7 @@ public class MainActivity extends Screens {
     LinearLayout searchRow, notifBanner;
     TextView notifText, notifBtn;
     final List<View> fadeViews = new ArrayList<View>();
-    boolean searchActive, kbSeen, notifDismissed, notifAsked, notifWasOff;\n    boolean browserForeground;
+    boolean searchActive, kbSeen, notifDismissed, notifAsked, notifWasOff;
 
     // ---------------------------------------------------------------- жизненный цикл
 
@@ -231,7 +231,6 @@ public class MainActivity extends Screens {
 
     @Override
     protected void onStop() {
-        browserForeground = false;
         leftAt = System.currentTimeMillis();
         super.onStop();
     }
@@ -239,7 +238,6 @@ public class MainActivity extends Screens {
     @Override
     protected void onResume() {
         super.onResume();
-        browserForeground = true;
         updateNotifBanner();
         if (secRefresh != null) secRefresh.run();
         if (pcRefresh != null) pcRefresh.run();
@@ -729,9 +727,6 @@ public class MainActivity extends Screens {
     }
 
     void postSiteNotification(String host, String title, String body, String url) {
-        // По настройке HerBrowser 1.9 уведомления сайтов не создаются,
-        // когда пользователь покинул приложение.
-        if (!browserForeground || isFinishing()) return;
         if (Build.VERSION.SDK_INT >= 33 && !has("android.permission.POST_NOTIFICATIONS")) return;
         Intent i = new Intent(this, MainActivity.class);
         i.setAction(Intent.ACTION_VIEW);
@@ -1290,27 +1285,27 @@ public class MainActivity extends Screens {
     View buildBottomBar() {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(box(dark ? 0xCC242236 : 0xCCF4F0FC, 100));
+        b.setBackground(box(dark ? 0xFF242236 : 0xFFF4F0FC, 100));
         b.setPadding(dp(6), dp(5), dp(6), dp(5));
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(MATCH, WRAP);
         outer.setMargins(dp(12), dp(4), dp(12), dp(8));
 
         backBtn = new Ico(this, Ico.LEFT, accent);
-        backBtn.setBackground(circle(dark ? 0x8839354F : 0x88E9E2FA));
+        backBtn.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
         fwdBtn = new Ico(this, Ico.RIGHT, accent);
-        fwdBtn.setBackground(circle(dark ? 0x8839354F : 0x88E9E2FA));
+        fwdBtn.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
         TextView search = tv("\uD83D\uDD0D", 27, accent);
         search.setGravity(Gravity.CENTER);
-        search.setBackground(circle(dark ? 0x8839354F : 0x88E9E2FA));
+        search.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
         tabsBox = tv("1", 20, accent);
         tabsBox.setTypeface(null, Typeface.BOLD);
         tabsBox.setGravity(Gravity.CENTER);
-        GradientDrawable tb = circle(dark ? 0x8839354F : 0x88E9E2FA);
+        GradientDrawable tb = circle(dark ? 0xFF39354F : 0xFFE9E2FA);
         tb.setStroke(dp(2), accent);
         tabsBox.setBackground(tb);
         TextView menu = tv("\u2630", 30, accent);
         menu.setGravity(Gravity.CENTER);
-        menu.setBackground(circle(dark ? 0x8839354F : 0x88E9E2FA));
+        menu.setBackground(circle(dark ? 0xFF39354F : 0xFFE9E2FA));
 
         b.addView(navItem(backBtn, 58, "Назад", v -> doBack()), new LinearLayout.LayoutParams(0, WRAP, 1f));
         View forwardItem = navItem(fwdBtn, 58, "Вперёд", v -> {
