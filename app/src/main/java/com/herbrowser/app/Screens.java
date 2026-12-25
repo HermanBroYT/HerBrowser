@@ -51,7 +51,7 @@ import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.Editable;
-import android.text.InputType;
+
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
