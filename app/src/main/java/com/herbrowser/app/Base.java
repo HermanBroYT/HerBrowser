@@ -12,7 +12,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
-import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -361,11 +360,7 @@ abstract class Base extends Activity {
                 && (s.startsWith("http://") || s.startsWith("https://")
                 || s.startsWith("localhost") || s.contains("."));
         if (!looksUrl) {
-            try {
-                return "https://yandex.ru/search/?text=" + URLEncoder.encode(s, "UTF-8");
-            } catch (Exception e) {
-                return null;
-            }
+            return searchQueryUrl(s);
         }
         if (!s.startsWith("http://") && !s.startsWith("https://")) s = "https://" + s;
         return s;
