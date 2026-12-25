@@ -396,7 +396,7 @@ public class MainActivity extends Screens {
         c.setBackground(welcomeBg);
 
         ImageView ic = new ImageView(this);
-        ic.setImageResource(R.drawable.herbrowser_festive_icon);
+        ic.setImageResource(R.drawable.ic_launcher);
         ic.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ic.setContentDescription("Новогодняя эмблема HerBrowser");
         GradientDrawable logoBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -1096,7 +1096,7 @@ public class MainActivity extends Screens {
 
         // Оригинальная новогодняя эмблема пользователя вместо текстовой буквы «Н».
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.herbrowser_festive_icon);
+        logo.setImageResource(R.drawable.ic_launcher);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription("Новогодняя эмблема HerBrowser");
         logo.setBackground(box(card, 22));

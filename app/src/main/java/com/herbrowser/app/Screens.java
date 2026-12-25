@@ -106,7 +106,7 @@ abstract class Screens extends Base {
         heroBg.setCornerRadius(dp(24));
         settingsHero.setBackground(heroBg);
         ImageView heroIcon = new ImageView(this);
-        heroIcon.setImageResource(R.drawable.herbrowser_festive_icon);
+        heroIcon.setImageResource(R.drawable.ic_launcher);
         heroIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
         settingsHero.addView(heroIcon, new LinearLayout.LayoutParams(dp(58), dp(58)));
         LinearLayout heroText = new LinearLayout(this);
@@ -814,7 +814,7 @@ abstract class Screens extends Base {
         body.setGravity(Gravity.CENTER_HORIZONTAL);
         body.setPadding(dp(24), dp(40), dp(24), dp(24));
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.herbrowser_festive_icon);
+        logo.setImageResource(R.drawable.ic_launcher);
         logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         logo.setContentDescription("Новогодняя эмблема HerBrowser");
         GradientDrawable lg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
