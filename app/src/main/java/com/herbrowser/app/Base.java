@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -72,20 +73,6 @@ abstract class Base extends Activity {
     }
 
     /** Russian-to-English UI dictionary used when English is selected. */
-    /** Builds a search URL using the engine selected in Navigation settings. */
-    String searchQueryUrl(String query) {
-        try {
-            String encoded = URLEncoder.encode(query, "UTF-8");
-            String engine = getSharedPreferences("herbrowser", MODE_PRIVATE)
-                    .getString("search_engine", "yandex");
-            return "google".equals(engine)
-                    ? "https://www.google.com/search?q=" + encoded
-                    : "https://yandex.ru/search/?text=" + encoded;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     String tr(String value) {
         if (value == null || !"en-US".equals(getSharedPreferences("herbrowser", MODE_PRIVATE).getString("app_language", "ru"))) return value;
         String[][] pairs = {
@@ -109,7 +96,8 @@ abstract class Base extends Activity {
             {"Загрузка","Download"},{"Загрузка началась","Download started"},{"Загружено ","Downloaded "},{"Ошибка загрузки","Download error"},{"Файл недоступен","File unavailable"},{"Файл ещё не загружен или удалён","File has not been downloaded or was deleted"},{"⚠️ Проверьте APK перед установкой","⚠️ Check the APK before installing"},{"Проверяем пакет и запускаем установщик…","Checking package and starting installer…"},{"Не устанавливать","Do not install"},{"Ограничение действует внутри HerBrowser. Разрешение Android на установку приложений управляется отдельно в настройках устройства.","This restriction applies inside HerBrowser. Android's permission to install apps is managed separately in device settings."},{"Устанавливайте приложения только из источников, которым доверяете. HerBrowser не является антивирусом и не может гарантировать, что файл безопасен. Android и Google Play Protect могут выполнить дополнительную проверку.","Only install apps from sources you trust. HerBrowser is not an antivirus and cannot guarantee that a file is safe. Android and Google Play Protect may perform additional checks."},
             {"Обновление HerBrowser","HerBrowser update"},{"Обновить приложение","Update app"},{"Обновить","Update"},{"Доступна новая версия: ","A new version is available: "},{"Загрузка обновления… ","Downloading update… "},{"Не удалось загрузить обновление","Could not download update"},{"Не удалось обновить приложение","Could not update app"},{"HerBrowser успешно обновлён","HerBrowser updated successfully"},{"Версия ","Version "},{"Проверяем соединение…","Checking connection…"},{"Нет подключения к интернету, включите Wi-Fi или мобильный интернет","No internet connection. Turn on Wi-Fi or mobile data."},{"Не удалось загрузить страницу. Проверьте адрес и попробуйте ещё раз","Could not load page. Check the address and try again"},{"Введите адрес или поисковый запрос","Enter an address or search query"},{"Введите адрес сайта, например example.com","Enter a website address, e.g. example.com"},{"Введите корректную ссылку","Enter a valid link"},{"Ничего не найдено","Nothing found"},{"Нет открытых вкладок","No open tabs"},{"Приватная вкладка: история не сохраняется","Private tab: history is not saved"},{"Приватных вкладок нет","No private tabs"},
             {"Открыть в новой вкладке","Open in new tab"},{"Открыть в приложении","Open in app"},{"Найти на странице","Find on page"},{"Перевести","Translate"},{"Показать оригинал","Show original"},{"Режим чтения","Reading mode"},{"Версия для ПК","Desktop site"},{"Версия для ПК включена","Desktop site enabled"},{"Мобильная версия включена","Mobile site enabled"},{"Добавить ссылку","Add link"},{"Добавить страницу в закладки","Add page to bookmarks"},{"Добавлено в закладки","Added to bookmarks"},{"Удалено из закладок","Removed from bookmarks"},{"Уже в закладках","Already bookmarked"},{"Закрыть вкладки","Close tabs"},{"Закрыть все","Close all"},{"Закрыть","Close"},
-            {"Добро пожаловать!","Welcome!"},{"Добро пожаловать в HerBrowser! Браузер для комфортной работы, поиска и просмотра любимых сайтов.","Welcome to HerBrowser! A browser for comfortable browsing, searching and viewing your favorite websites."},{"♡  Приятного просмотра!  ♥","♡  Enjoy browsing!  ♥"},{"Быстрый. Удобный. Для тебя.","Fast. Convenient. Made for you."},{"Куда сохранять загрузки","Where to save downloads"},{"Выбрать папку","Choose folder"},{"Стандартные папки","Default folders"},{"Сохранено: стандартные папки","Saved: default folders"},{"Сохранено: новые загрузки будут появляться в выбранной папке","Saved: new downloads will appear in the selected folder"},{"Настройки загрузок","Download settings"},{"Память телефона","Phone storage"},{"Кэш очищен. При следующем запуске появится приветствие","Cache cleared. The welcome screen will appear on next launch"},{"Список пуст","The list is empty"},{"Пока пусто","Nothing here yet"},{"Сайт","Website"},{"Адрес","Address"},{"Имя пользователя","Username"},{"Пароль","Password"},{"Включить","Enable"},{"Выключить","Disable"},{"Включена","Enabled"},{"Выключена","Disabled"},{"Разрешить","Allow"},{"Запретить","Block"},{"Нужно разрешение","Permission required"},{"Откройте настройки телефона","Open phone settings"},{"Разрешения","Permissions"},{"Камера","Camera"},{"Микрофон","Microphone"},{"Местоположение","Location"},{"Сканировать QR-код","Scan QR code"},{"QR-код","QR code"},{"Камера недоступна","Camera unavailable"},{"Голосовой ввод недоступен на этом телефоне","Voice input is unavailable on this phone"},{"Сегодня","Today"},{"Вчера","Yesterday"},{"Ранее","Earlier"},{"Открыть в приложении","Open in app"},{"Выберите приложение","Choose an app"},{"Приложение не найдено","No compatible app found"},{"Перевод страницы","Translate page"},{"Исходный язык","From"},{"Язык перевода","To"},{"Автоопределение","Auto-detect"},{"Английский","English"},{"Русский","Russian"},{"Поменять местами","Swap languages"},{"Применить","Apply"},{"Очистить кэш. Видео приветствия будет показано при следующем запуске.","Cache cleared. The welcome video will play on the next launch."}
+            {"Добро пожаловать!","Welcome!"},{"Добро пожаловать в HerBrowser! Браузер для комфортной работы, поиска и просмотра любимых сайтов.","Welcome to HerBrowser! A browser for comfortable browsing, searching and viewing your favorite websites."},{"♡  Приятного просмотра!  ♥","♡  Enjoy browsing!  ♥"},{"Быстрый. Удобный. Для тебя.","Fast. Convenient. Made for you."},{"Куда сохранять загрузки","Where to save downloads"},{"Выбрать папку","Choose folder"},{"Стандартные папки","Default folders"},{"Сохранено: стандартные папки","Saved: default folders"},{"Сохранено: новые загрузки будут появляться в выбранной папке","Saved: new downloads will appear in the selected folder"},{"Настройки загрузок","Download settings"},{"Память телефона","Phone storage"},{"Кэш очищен. При следующем запуске появится приветствие","Cache cleared. The welcome screen will appear on next launch"},{"Список пуст","The list is empty"},{"Пока пусто","Nothing here yet"},{"Сайт","Website"},{"Адрес","Address"},{"Имя пользователя","Username"},{"Пароль","Password"},{"Включить","Enable"},{"Выключить","Disable"},{"Включена","Enabled"},{"Выключена","Disabled"},{"Разрешить","Allow"},{"Запретить","Block"},{"Нужно разрешение","Permission required"},{"Откройте настройки телефона","Open phone settings"},{"Разрешения","Permissions"},{"Камера","Camera"},{"Микрофон","Microphone"},{"Местоположение","Location"},{"Сканировать QR-код","Scan QR code"},{"QR-код","QR code"},{"Камера недоступна","Camera unavailable"},{"Голосовой ввод недоступен на этом телефоне","Voice input is unavailable on this phone"},{"Сегодня","Today"},{"Вчера","Yesterday"},{"Ранее","Earlier"},{"Открыть в приложении","Open in app"},{"Выберите приложение","Choose an app"},{"Приложение не найдено","No compatible app found"},{"Перевод страницы","Translate page"},{"Исходный язык","From"},{"Язык перевода","To"},{"Автоопределение","Auto-detect"},{"Английский","English"},{"Русский","Russian"},{"Поменять местами","Swap languages"},{"Применить","Apply"},{"Очистить кэш. Видео приветствия будет показано при следующем запуске.","Cache cleared. The welcome video will play on the next launch."},
+            {"Блокировщик рекламы","Ad blocker"},{"Блокировка рекламы и трекеров","Ad & tracker blocking"},{"Скрывает рекламные баннеры и счётчики слежения","Hides ad banners and tracking scripts"},{"включён","on"},{"выключен","off"},{"Заблокировано на странице","Blocked on this page"},{"Всего заблокировано","Total blocked"},{"Заблокировано всего","Total blocked"},{"С момента установки HerBrowser","Since HerBrowser was installed"},{"Исключения (реклама разрешена)","Exceptions (ads allowed)"},{"Убрать","Remove"},{"Включить блокировку рекламы здесь","Enable ad blocking here"},{"Отключить блокировку рекламы здесь","Disable ad blocking here"},{"Блокировка рекламы включена для сайта","Ad blocking enabled for this site"},{"Блокировка рекламы отключена для сайта","Ad blocking disabled for this site"},{"Выключить режим чтения","Turn off reading mode"},{"Режим чтения включён","Reading mode turned on"},{"Режим чтения выключен","Reading mode turned off"},{"Сначала откройте сайт","Open a website first"},{"Реклама, трекеры и исключения","Ads, trackers and exceptions"}
         };
         for (String[] pair : pairs) if (pair[0].equals(value)) return pair[1];
         return value;
@@ -176,6 +164,8 @@ abstract class Base extends Activity {
         volatile String lastUrl;
         Bitmap thumb, favicon;
         String origUrl;
+        boolean reader;
+        int adBlocked;
     }
 
     static class Out {
@@ -360,7 +350,11 @@ abstract class Base extends Activity {
                 && (s.startsWith("http://") || s.startsWith("https://")
                 || s.startsWith("localhost") || s.contains("."));
         if (!looksUrl) {
-            return searchQueryUrl(s);
+            try {
+                return "https://yandex.ru/search/?text=" + URLEncoder.encode(s, "UTF-8");
+            } catch (Exception e) {
+                return null;
+            }
         }
         if (!s.startsWith("http://") && !s.startsWith("https://")) s = "https://" + s;
         return s;
@@ -610,6 +604,73 @@ abstract class Base extends Activity {
         return false;
     }
 
+    // ---------------------------------------------------------------- блокировщик рекламы и трекеров
+
+    static final java.util.Set<String> AD_HOSTS = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
+            "adservice.google.ru", "google-analytics.com", "googletagmanager.com", "googletagservices.com",
+            "pagead2.googlesyndication.com", "pagead.l.google.com", "connect.facebook.net", "facebook.net",
+            "ads-twitter.com", "ads.linkedin.com", "an.yandex.ru", "mc.yandex.ru", "mc.admitad.com",
+            "top-fwz1.mail.ru", "top100.mail.ru", "count.yadro.ru", "adriver.ru", "begun.ru",
+            "directadvert.ru", "adfox.ru", "yandexadexchange.net", "awaps.yandex.ru", "ads.yandex.ru",
+            "amazon-adsystem.com", "adnxs.com", "adnxs-simple.com", "criteo.com", "criteo.net",
+            "taboola.com", "outbrain.com", "scorecardresearch.com", "quantserve.com", "quantcount.com",
+            "adsrvr.org", "rubiconproject.com", "pubmatic.com", "openx.net", "smartadserver.com",
+            "adform.net", "bidswitch.net", "casalemedia.com", "contextweb.com", "media.net",
+            "yieldmo.com", "mopub.com", "chartboost.com", "inmobi.com", "applovin.com", "vungle.com",
+            "unityads.unity3d.com", "adcolony.com", "mgid.com", "admitad.com", "propellerads.com",
+            "popads.net", "adsterra.com", "exoclick.com", "juicyads.com", "trafficjunky.com",
+            "revcontent.com", "zedo.com", "adtech.de", "smaato.com", "flashtalking.com", "bluekai.com",
+            "exelator.com", "adroll.com", "hotjar.com", "fullstory.com", "mixpanel.com",
+            "sentry-cdn.com", "amplitude.com", "segment.com", "segment.io", "crwdcntrl.net",
+            "adsafeprotected.com", "serving-sys.com", "2mdn.net", "adzerk.net", "sharethrough.com",
+            "teads.tv", "spotxchange.com", "innovid.com", "freewheel.com", "gumgum.com", "indexww.com",
+            "sonobi.com", "lijit.com", "sovrn.com", "triplelift.com", "pulsepoint.com", "moatads.com"
+    ));
+
+    boolean isAdHost(String h) {
+        if (h == null || h.isEmpty()) return false;
+        h = h.toLowerCase(Locale.ROOT);
+        for (String d : AD_HOSTS) {
+            if (h.equals(d) || h.endsWith("." + d)) return true;
+        }
+        return false;
+    }
+
+    boolean adblockOn() {
+        return !"0".equals(store.getStr("adblock_on", "1"));
+    }
+
+    void setAdblockOn(boolean on) {
+        store.setStr("adblock_on", on ? "1" : "0");
+    }
+
+    boolean adblockExcepted(String host) {
+        if (host == null || host.isEmpty()) return false;
+        for (String[] e : store.list("adblock_exceptions")) {
+            if (host.equals(e[0])) return true;
+        }
+        return false;
+    }
+
+    void setAdblockExcepted(String host, boolean excepted) {
+        if (host == null || host.isEmpty()) return;
+        List<String[]> l = store.list("adblock_exceptions");
+        for (int i = 0; i < l.size(); i++) {
+            if (l.get(i)[0].equals(host)) { l.remove(i); break; }
+        }
+        if (excepted) l.add(new String[]{host});
+        store.save("adblock_exceptions", l);
+    }
+
+    long adblockTotal() {
+        try { return Long.parseLong(store.getStr("adblock_total", "0")); } catch (Exception e) { return 0; }
+    }
+
+    void bumpAdblockTotal() {
+        store.setStr("adblock_total", String.valueOf(adblockTotal() + 1));
+    }
+
     // ---------------------------------------------------------------- данные
 
     boolean isBookmarked(String url) {
@@ -795,25 +856,20 @@ abstract class Base extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(12), dp(10), dp(14), dp(10));
-        GradientDrawable rowBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                dark ? new int[]{0xFF29243C, 0xFF242036} : new int[]{0xFFFFFFFF, 0xFFF7F1FF});
-        rowBg.setCornerRadius(dp(24));
-        rowBg.setStroke(dp(1), dark ? 0xFF494064 : 0xFFE6D9F7);
-        row.setBackground(rowBg);
-        if (Build.VERSION.SDK_INT >= 21) row.setElevation(dp(2));
-        TextView ic = tv(glyph, 28, accent);
+        row.setBackground(box(dark ? card : 0xFFF9F6FF, 30));
+        TextView ic = tv(glyph, 30, accent);
         ic.setGravity(Gravity.CENTER);
-        ic.setBackground(box(dark ? soft : 0xFFEDE2FF, 18));
-        row.addView(ic, new LinearLayout.LayoutParams(dp(58), dp(58)));
+        ic.setBackground(box(dark ? soft : 0xFFE9DFFF, 22));
+        row.addView(ic, new LinearLayout.LayoutParams(dp(64), dp(64)));
         LinearLayout tx = new LinearLayout(this);
         tx.setOrientation(LinearLayout.VERTICAL);
-        TextView title = tv(name, 18, text);
+        TextView title = tv(name, 19, text);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        TextView subtitle = tv(desc, 13, sub);
+        TextView subtitle = tv(desc, 15, sub);
         tx.addView(title);
         tx.addView(subtitle);
         LinearLayout.LayoutParams txp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-        txp.leftMargin = dp(14);
+        txp.leftMargin = dp(16);
         row.addView(tx, txp);
         row.addView(tv("\u203A", 34, accent), new LinearLayout.LayoutParams(WRAP, WRAP));
         rip(row, 30);

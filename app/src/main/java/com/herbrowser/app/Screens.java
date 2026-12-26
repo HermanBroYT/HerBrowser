@@ -51,7 +51,7 @@ import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.Editable;
-
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -97,39 +97,16 @@ abstract class Screens extends Base {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(12), dp(16), dp(22));
-        // Компактная праздничная шапка раздела настроек.
-        LinearLayout settingsHero = new LinearLayout(this);
-        settingsHero.setGravity(Gravity.CENTER_VERTICAL);
-        settingsHero.setPadding(dp(12), dp(10), dp(14), dp(10));
-        GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                dark ? new int[]{0xFF3B176B, 0xFF21163D} : new int[]{0xFF8C35D8, 0xFF5420A8});
-        heroBg.setCornerRadius(dp(24));
-        settingsHero.setBackground(heroBg);
-        ImageView heroIcon = new ImageView(this);
-        heroIcon.setImageResource(R.drawable.herbrowser_festive_icon);
-        heroIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        settingsHero.addView(heroIcon, new LinearLayout.LayoutParams(dp(58), dp(58)));
-        LinearLayout heroText = new LinearLayout(this);
-        heroText.setOrientation(LinearLayout.VERTICAL);
-        heroText.setPadding(dp(12), 0, 0, 0);
-        TextView heroTitle = tv("HerBrowser 1.9", 18, Color.WHITE);
-        heroTitle.setTypeface(null, Typeface.BOLD);
-        heroText.addView(heroTitle);
-        heroText.addView(tv("Новогоднее оформление и настройки", 12, 0xFFE9D9FF));
-        settingsHero.addView(heroText, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        heroLp.bottomMargin = dp(14);
-        body.addView(settingsHero, heroLp);
-
-        String[] g = {"\uD83C\uDFA8", "\uD83E\uDDED", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\uD83C\uDF10", "\u2139"};
-        String[] n = {"Оформление", "Навигация", "Память", "Уведомления сайтов", "Экономия аккумулятора", "Погода", "Безопасность", "Язык", "О приложении"};
-        String[] ds = {"Тема и свои цвета", "Панель, кнопки и быстрые действия", "Кэш и сохранённые данные",
-                "Сайты и мессенджеры", "Включать при низком заряде",
+        String[] g = {"\uD83C\uDFA8", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83E\uDDF1", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\uD83C\uDF10", "\u2139"};
+        String[] n = {"Оформление", "Память", "Уведомления сайтов", "Блокировщик рекламы", "Экономия аккумулятора", "Погода", "Безопасность", "Язык", "О приложении"};
+        String[] ds = {"Тема и свои цвета", "Кэш и сохранённые данные",
+                "Сайты и мессенджеры", "Реклама, трекеры и исключения",
+                "Включать при низком заряде",
                 "Яндекс.Погода слева вверху",
                 "Родительский контроль, защита, установки",
                 "Русский и English (United States)", "Версия и сведения"};
-        final Runnable[] acts = {() -> showThemeScreen(true), () -> showNavigationSettings(), () -> showMemoryScreen(),
-                () -> showNotifScreen(), () -> showSaverScreen(), () -> showWeatherSettings(),
+        final Runnable[] acts = {() -> showThemeScreen(true), () -> showMemoryScreen(),
+                () -> showNotifScreen(), () -> showAdblockScreen(), () -> showSaverScreen(), () -> showWeatherSettings(),
                 () -> showSecurityScreen(), () -> showLanguageSettings(), () -> showAboutScreen()};
         for (int i = 0; i < n.length; i++) {
             final int idx = i;
@@ -138,60 +115,6 @@ abstract class Screens extends Base {
             body.addView(menuRow(g[i], n[i], ds[i], v -> acts[idx].run()), rowLp);
         }
         settingsDlg = screen("Настройки", body, animate);
-    }
-
-    /** Настройки нижней панели навигации. */
-    void showNavigationSettings() {
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(12), dp(16), dp(22));
-        body.addView(secRow("↔", "Кнопка «Вперёд»",
-                "Выбрать действие для кнопки навигации", "›",
-                v -> editNavigationAction("forward")));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        lp.topMargin = dp(10);
-        body.addView(secRow("⌕", "Кнопка поиска",
-                "Настроить быстрое действие кнопки поиска", "›",
-                v -> editNavigationAction("search")), lp);
-        String engine = "google".equals(store.getStr("search_engine", "yandex")) ? "Google" : "Яндекс";
-        LinearLayout.LayoutParams engineLp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        engineLp.topMargin = dp(10);
-        body.addView(secRow("🌐", "Поисковая система", "Выберите Google или Яндекс для поиска", engine,
-                v -> editSearchEngine()), engineLp);
-        TextView hint = tv("Подсказка: удерживайте кнопку «Вперёд» или «Поиск» на панели, чтобы быстро изменить её действие.", 13, sub);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        hp.topMargin = dp(16);
-        body.addView(hint, hp);
-        screen("Навигация", body, true);
-    }
-
-    void editSearchEngine() {
-        final String[] values = {"yandex", "google"};
-        final String[] labels = {"Яндекс", "Google"};
-        int selected = "google".equals(store.getStr("search_engine", "yandex")) ? 1 : 0;
-        new AlertDialog.Builder(this).setTitle("Поисковая система")
-                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                    store.setStr("search_engine", values[which]);
-                    toast("Поисковая система: " + labels[which]);
-                    dialog.dismiss();
-                    showNavigationSettings();
-                }).setNegativeButton(tr("Отмена"), null).show();
-    }
-
-    void editNavigationAction(String key) {
-        final String[] choices = key.equals("forward")
-                ? new String[]{"Стандартное действие: Вперёд", "Открыть поиск"}
-                : new String[]{"Стандартное действие: Поиск", "Перейти вперёд"};
-        int selected = "alternate".equals(store.getStr("nav_" + key, "default")) ? 1 : 0;
-        new AlertDialog.Builder(this)
-                .setTitle(key.equals("forward") ? "Кнопка «Вперёд»" : "Кнопка «Поиск»")
-                .setSingleChoiceItems(choices, selected, (dialog, which) -> {
-                    store.setStr("nav_" + key, which == 0 ? "default" : "alternate");
-                    toast("Настройка сохранена");
-                    dialog.dismiss();
-                })
-                .setNegativeButton(tr("Отмена"), null)
-                .show();
     }
 
     /** Выбор языка с фирменным подтверждением и перезапуском приложения. */
@@ -223,18 +146,15 @@ abstract class Screens extends Base {
                 .show();
     }
 
-    /** Применяет выбранную палитру сразу ко всему приложению, не дожидаясь закрытия настроек. */
+    /** Выбор цвета: обновляется экран «Оформление», всё приложение обновится при выходе. */
     void recolor() {
         View decor = getWindow().getDecorView();
-        decor.animate().alpha(0.72f).setDuration(ms(100)).withEndAction(() -> {
+        decor.animate().alpha(0.82f).setDuration(ms(90)).withEndAction(() -> {
             applyTheme();
-            // Пересоздаём основное содержимое, чтобы фон, карточки, панели и текст
-            // одновременно перешли на выбранную палитру.
-            reloadMainUi();
-            decor.animate().alpha(1f).setDuration(ms(240))
+            decor.animate().alpha(1f).setDuration(ms(220))
                     .setInterpolator(new DecelerateInterpolator()).start();
-            showThemeScreen(false);
         }).start();
+        showThemeScreen(false);
     }
 
     /** Нажали «назад» в «Оформлении»: обновляем всё приложение сразу. */
@@ -268,43 +188,20 @@ abstract class Screens extends Base {
         for (int i = 0; i < 3; i++) {
             final String val = vals[i];
             boolean sel = val.equals(mode) && !customBg;
-            LinearLayout chip = new LinearLayout(this);
-            chip.setGravity(Gravity.CENTER_VERTICAL);
-            chip.setOrientation(LinearLayout.HORIZONTAL);
-            chip.setBackground(box(sel ? brand : card, 20));
-            chip.setPadding(dp(13), dp(10), dp(14), dp(10));
-            View indicator = new View(this);
-            GradientDrawable indicatorBg = new GradientDrawable();
-            indicatorBg.setShape(GradientDrawable.OVAL);
-            indicatorBg.setColor(sel ? Color.WHITE : Color.TRANSPARENT);
-            indicatorBg.setStroke(dp(2), sel ? Color.WHITE : sub);
-            indicator.setBackground(indicatorBg);
-            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(12), dp(12));
-            dotLp.rightMargin = dp(8);
-            chip.addView(indicator, dotLp);
-            TextView label = tv(labs[i], 14, sel ? Color.WHITE : text);
-            chip.addView(label, new LinearLayout.LayoutParams(WRAP, WRAP));
-            rip(chip, 20);
-            press(chip);
-            if (sel) {
-                indicator.setScaleX(0.35f);
-                indicator.setScaleY(0.35f);
-                indicator.animate().scaleX(1f).scaleY(1f).setDuration(ms(240))
-                        .setInterpolator(new DecelerateInterpolator()).start();
-            }
-            chip.setOnClickListener(v -> {
-                if (val.equals(store.getStr("theme", "light")) && store.getStr("c_bg", "").isEmpty()) return;
-                indicator.animate().scaleX(0.1f).scaleY(0.1f).alpha(0f).setDuration(ms(120))
-                        .withEndAction(() -> {
-                            store.setStr("theme", val);
-                            store.setStr("c_bg", "");
-                            recolor();
-                        }).start();
+            TextView c = tv(labs[i], 14, sel ? Color.WHITE : text);
+            c.setBackground(box(sel ? brand : card, 20));
+            c.setPadding(dp(14), dp(10), dp(14), dp(10));
+            rip(c, 20);
+            press(c);
+            c.setOnClickListener(v -> {
+                store.setStr("theme", val);
+                store.setStr("c_bg", "");
+                recolor();
             });
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(WRAP, WRAP);
             cp.topMargin = dp(10);
             cp.rightMargin = dp(8);
-            chips.addView(chip, cp);
+            chips.addView(c, cp);
         }
         body.addView(chips);
 
@@ -831,16 +728,14 @@ abstract class Screens extends Base {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
         body.setPadding(dp(24), dp(40), dp(24), dp(24));
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.herbrowser_festive_icon);
-        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        logo.setContentDescription("Новогодняя эмблема HerBrowser");
+        TextView logo = tv("H\u2665", 34, Color.WHITE);
+        logo.setTypeface(null, Typeface.BOLD);
+        logo.setGravity(Gravity.CENTER);
         GradientDrawable lg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{0xFFFF5FA8, brand});
         lg.setCornerRadius(dp(22));
         logo.setBackground(lg);
-        logo.setClipToOutline(true);
-        body.addView(logo, new LinearLayout.LayoutParams(dp(112), dp(112)));
+        body.addView(logo, new LinearLayout.LayoutParams(dp(96), dp(96)));
         TextView n = tv("HerBrowser", 26, text);
         n.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(WRAP, WRAP);
@@ -2092,7 +1987,7 @@ abstract class Screens extends Base {
                     TextView t = tv("Доступна новая версия: " + fTag.replaceAll("^[vV]", ""), 16, text);
                     t.setTypeface(null, Typeface.BOLD);
                     holder.addView(t);
-                    holder.addView(tv("Добавлено: восстановление недавно закрытых вкладок и защита WebView на поддерживаемых версиях Android. Улучшено: восстановление вкладок, обработка сохранённых данных и стабильность.", 13, sub));
+                    holder.addView(tv("Добавлено: блокировщик рекламы и трекеров со счётчиком и исключениями для сайтов, режим чтения. Улучшено: индикатор защиты сайтов теперь показывает число заблокированного.", 13, sub));
                     holder.addView(bigButton("Обновить приложение", () -> confirmUpdate(fUrl)));
                 } else {
                     holder.addView(tv("\u2705 У вас последняя версия", 14, accent));
@@ -2104,7 +1999,7 @@ abstract class Screens extends Base {
     /** Показывает список изменений и предупреждение о ручном возврате на старую версию. */
     void confirmUpdate(final String url) {
         modernDialog("✨", "HerBrowser 1.9 — что нового",
-                "ДОБАВЛЕНО\\n• Круглая нижняя навигация с более мягкими формами.\\n• Более плавные переходы и анимация элементов.\\n• Экран изменений перед установкой обновления.\\n\\nИСПРАВЛЕНО\\n• Подправлены размеры и скругления кнопок навигации.\\n• Улучшено отображение панели на экранах сайтов.\\n• Добавлены пояснения перед установкой и возвратом к старой версии.\\n\\nВНИМАНИЕ: после обновления вернуться на старую версию можно только удалив HerBrowser и установив старую версию заново. При удалении приложения локальные данные могут быть потеряны. Установка старой версии поверх новой может быть запрещена Android.",
+                "ДОБАВЛЕНО\\n• Блокировщик рекламы и трекеров (около 90 известных доменов) с переключателем вкл/выкл.\\n• Счётчик заблокированного на странице и всего с момента установки.\\n• Исключения — можно отключить блокировку рекламы для отдельных сайтов.\\n• Режим чтения: убирает рекламу, баннеры и лишний дизайн, оставляя только текст и изображения.\\n\\nУЛУЧШЕНО\\n• Индикатор «Защита сайтов» теперь показывает число заблокированной рекламы.\\n• В меню сайта (три точки) добавлены пункты «Режим чтения» и управление блокировкой рекламы для сайта.\\n\\nВНИМАНИЕ: после обновления вернуться на старую версию можно только удалив HerBrowser и установив старую версию заново. При удалении приложения локальные данные могут быть потеряны. Установка старой версии поверх новой может быть запрещена Android.",
                 null, "Да, я обновлю", () -> startUpdate(url),
                 "Нет, не хочу обновлять!", null);
     }
