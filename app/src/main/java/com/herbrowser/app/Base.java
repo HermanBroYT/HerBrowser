@@ -76,7 +76,7 @@ abstract class Base extends Activity {
     String tr(String value) {
         if (value == null || !"en-US".equals(getSharedPreferences("herbrowser", MODE_PRIVATE).getString("app_language", "ru"))) return value;
         String[][] pairs = {
-            {"Настройки","Settings"},{"Оформление","Appearance"},{"Память","Storage"},{"Уведомления сайтов","Website notifications"},{"Экономия аккумулятора","Battery saver"},{"Погода","Weather"},{"Безопасность","Security"},{"Язык","Language"},{"О приложении","About"},
+            {"Настройки","Settings"},{"Блокировка рекламы","Ad blocking"},{"Фильтрация известных рекламных сетей и трекеров","Filter known ad networks and trackers"},{"Защита включена","Protection is on"},{"Защита выключена","Protection is off"},{"Выключить блокировку рекламы","Turn off ad blocking"},{"Включить блокировку рекламы","Turn on ad blocking"},{"Блокировка рекламы включена","Ad blocking enabled"},{"Блокировка рекламы выключена","Ad blocking disabled"},{"Оформление","Appearance"},{"Память","Storage"},{"Уведомления сайтов","Website notifications"},{"Экономия аккумулятора","Battery saver"},{"Погода","Weather"},{"Безопасность","Security"},{"Язык","Language"},{"О приложении","About"},
             {"Меню","Menu"},{"Уведомления","Notifications"},{"Родительский контроль","Parental controls"},
             {"Добро пожаловать!","Welcome!"},{"Добро пожаловать в HerBrowser! Браузер для комфортной работы, поиска и просмотра любимых сайтов.","Welcome to HerBrowser! A browser for comfortable browsing, searching and visiting your favorite websites."},
             {"Разрешения","Permissions"},{"Чтобы сайты и функции браузера работали полноценно, выберите нужные разрешения. Это можно сделать и позже.","Choose the permissions needed for websites and browser features. You can also do this later."},
@@ -102,7 +102,7 @@ abstract class Base extends Activity {
         return value;
     }
 
-    static final String VERSION = "1.8.9";
+    static final String VERSION = "1.9.0";
     static final int PINK = 0xFFE0409A;
     static final int VIOLET = 0xFF8B3FE8;
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;

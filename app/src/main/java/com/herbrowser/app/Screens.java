@@ -97,16 +97,18 @@ abstract class Screens extends Base {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(12), dp(16), dp(22));
-        String[] g = {"\uD83C\uDFA8", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\uD83C\uDF10", "\u2139"};
-        String[] n = {"Оформление", "Память", "Уведомления сайтов", "Экономия аккумулятора", "Погода", "Безопасность", "Язык", "О приложении"};
+        String[] g = {"\uD83C\uDFA8", "\uD83D\uDCBE", "\uD83D\uDD14", "\uD83D\uDD0B", "\u26C5", "\uD83D\uDD12", "\uD83D\uDEE1", "\uD83C\uDF10", "\u2139"};
+        String[] n = {"Оформление", "Память", "Уведомления сайтов", "Экономия аккумулятора", "Погода", "Безопасность", "Блокировка рекламы", "Язык", "О приложении"};
         String[] ds = {"Тема и свои цвета", "Кэш и сохранённые данные",
                 "Сайты и мессенджеры", "Включать при низком заряде",
                 "Яндекс.Погода слева вверху",
                 "Родительский контроль, защита, установки",
+                "Фильтрация известных рекламных сетей и трекеров",
                 "Русский и English (United States)", "Версия и сведения"};
         final Runnable[] acts = {() -> showThemeScreen(true), () -> showMemoryScreen(),
                 () -> showNotifScreen(), () -> showSaverScreen(), () -> showWeatherSettings(),
-                () -> showSecurityScreen(), () -> showLanguageSettings(), () -> showAboutScreen()};
+                () -> showSecurityScreen(), () -> showAdBlockSettings(),
+                () -> showLanguageSettings(), () -> showAboutScreen()};
         for (int i = 0; i < n.length; i++) {
             final int idx = i;
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(MATCH, WRAP);
@@ -114,6 +116,31 @@ abstract class Screens extends Base {
             body.addView(menuRow(g[i], n[i], ds[i], v -> acts[idx].run()), rowLp);
         }
         settingsDlg = screen("Настройки", body, animate);
+    }
+
+    /** Управление встроенной фильтрацией рекламных доменов. */
+    void showAdBlockSettings() {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(18), dp(14), dp(18), dp(20));
+        boolean enabled = "1".equals(store.getStr("adblock_enabled", "1"));
+        TextView status = tv(enabled ? "Защита включена" : "Защита выключена", 19, text);
+        status.setTypeface(null, Typeface.BOLD);
+        body.addView(status);
+        TextView info = tv("HerBrowser блокирует запросы к некоторым известным рекламным сетям и трекерам. Это не заменяет защиту сайта и не гарантирует удаление всей рекламы. Некоторые сайты могут работать иначе.", 14, sub);
+        info.setPadding(0, dp(10), 0, dp(14));
+        body.addView(info);
+        TextView toggle = bigButton(enabled ? "Выключить блокировку рекламы" : "Включить блокировку рекламы", () -> {
+            boolean next = !"1".equals(store.getStr("adblock_enabled", "1"));
+            store.setStr("adblock_enabled", next ? "1" : "0");
+            toast(next ? "Блокировка рекламы включена" : "Блокировка рекламы выключена");
+            showAdBlockSettings();
+        });
+        body.addView(toggle);
+        TextView note = tv("Изменение применяется к новым запросам. Чтобы обновить уже открытую страницу, перезагрузите её.", 13, sub);
+        note.setPadding(0, dp(12), 0, 0);
+        body.addView(note);
+        screen("Блокировка рекламы", body, true);
     }
 
     /** Выбор языка с фирменным подтверждением и перезапуском приложения. */
@@ -1997,8 +2024,8 @@ abstract class Screens extends Base {
 
     /** Показывает список изменений и предупреждение о ручном возврате на старую версию. */
     void confirmUpdate(final String url) {
-        modernDialog("✨", "HerBrowser 1.8.9 — что нового",
-                "ДОБАВЛЕНО\\n• Круглая нижняя навигация с более мягкими формами.\\n• Более плавные переходы и анимация элементов.\\n• Экран изменений перед установкой обновления.\\n\\nИСПРАВЛЕНО\\n• Подправлены размеры и скругления кнопок навигации.\\n• Улучшено отображение панели на экранах сайтов.\\n• Добавлены пояснения перед установкой и возвратом к старой версии.\\n\\nВНИМАНИЕ: после обновления вернуться на старую версию можно только удалив HerBrowser и установив старую версию заново. При удалении приложения локальные данные могут быть потеряны. Установка старой версии поверх новой может быть запрещена Android.",
+        modernDialog("✨", "HerBrowser 1.9.0 — что нового",
+                "ДОБАВЛЕНО\\n• Обновлён фирменный логотип H и оформление Sky Glass 2.0.\\n• Стеклянная нижняя панель с сохранением пяти кнопок.\\n• Обычная и новогодняя заставки с автоматическим выбором в декабре.\\n• На главном экране кнопка погоды подписана текстом «Погода».\\n\\nСОХРАНЕНО\\n• Закладки, история, загрузки, QR-сканер, режим чтения и остальные функции.\\n• Существующие настройки и локальные данные.\\n\\nВНИМАНИЕ: после обновления вернуться на старую версию можно только удалив HerBrowser и установив старую версию заново. При удалении приложения локальные данные могут быть потеряны. Установка старой версии поверх новой может быть запрещена Android.",
                 null, "Да, я обновлю", () -> startUpdate(url),
                 "Нет, не хочу обновлять!", null);
     }

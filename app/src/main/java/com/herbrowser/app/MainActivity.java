@@ -66,6 +66,7 @@ import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -81,6 +82,7 @@ import android.widget.VideoView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.ByteArrayInputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -199,7 +201,9 @@ public class MainActivity extends Screens {
             if (!isFinishing() && !welcomeFile().exists()) showWelcome();
         };
         skip.setOnClickListener(v -> done.run());
-        video.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.herbrowser_intro));
+        int introResource = (java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) == java.util.Calendar.DECEMBER)
+                ? R.raw.herbrowser_intro_newyear : R.raw.herbrowser_intro;
+        video.setVideoURI(Uri.parse("android.resource://" + getPackageName() + "/" + introResource));
         video.setOnCompletionListener(mp -> done.run());
         video.setOnErrorListener((mp, what, extra) -> {
             done.run();
@@ -1035,7 +1039,10 @@ public class MainActivity extends Screens {
         homeView = new ScrollView(this);
         homeView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         homeView.setVerticalScrollBarEnabled(false);
-        homeView.setBackgroundColor(bg);
+        GradientDrawable homeGlass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                dark ? new int[]{0xFF171126, 0xFF2A1244, 0xFF171126}
+                     : new int[]{0xFFF9F5FF, 0xFFECE0FF, 0xFFF8F2FF});
+        homeView.setBackground(homeGlass);
         homeView.setFillViewport(true);
 
         LinearLayout col = new LinearLayout(this);
@@ -1044,9 +1051,13 @@ public class MainActivity extends Screens {
         col.setPadding(dp(20), dp(16), dp(20), dp(20));
         fadeViews.clear();
 
-        weatherChip = tv(wxText.isEmpty() ? "\u2601 Погода" : wxText, 14, text);
+        weatherChip = tv(wxText.isEmpty() ? "Погода" : "Погода · " + wxText, 14, text);
         weatherChip.setPadding(dp(12), dp(6), dp(12), dp(6));
-        weatherChip.setBackground(box(card, 16));
+        GradientDrawable weatherGlass = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                dark ? new int[]{0xCC392052, 0xCC4B236A} : new int[]{0xEDE9D9FF, 0xEDE0C9FF});
+        weatherGlass.setCornerRadius(dp(16));
+        weatherGlass.setStroke(dp(1), dark ? 0x887D54B7 : 0x887F45C6);
+        weatherChip.setBackground(weatherGlass);
         rip(weatherChip, 16);
         press(weatherChip);
         weatherChip.setOnClickListener(v -> {
@@ -1079,17 +1090,11 @@ public class MainActivity extends Screens {
             }
         }
 
-        TextView logo = new TextView(this);
-        logo.setText(tr("H\u2665"));
-        logo.setTextSize(34);
-        logo.setTypeface(null, Typeface.BOLD);
-        logo.setTextColor(Color.WHITE);
-        logo.setGravity(Gravity.CENTER);
-        GradientDrawable lg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFFFF5FA8, brand});
-        lg.setCornerRadius(dp(20));
-        logo.setBackground(lg);
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(84), dp(84));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.herbrowser_cover);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setContentDescription("HerBrowser");
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(104), dp(104));
         llp.topMargin = dp(36);
         col.addView(logo, llp);
         fadeViews.add(logo);
@@ -1131,6 +1136,11 @@ public class MainActivity extends Screens {
         fadeViews.add(privLabel);
 
         homeSearch = field("\uD83D\uDD0D  Введите адрес или поисковый запрос");
+        GradientDrawable searchGlass = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                dark ? new int[]{0xEE2B203D, 0xEE39234F} : new int[]{0xF5FFFFFF, 0xF5F0E7FF});
+        searchGlass.setCornerRadius(dp(24));
+        searchGlass.setStroke(dp(1), dark ? 0x997D54B7 : 0x997F45C6);
+        homeSearch.setBackground(searchGlass);
         homeSearch.setSelectAllOnFocus(false);
         homeSearch.setOnFocusChangeListener((v, focus) -> setSearchMode(focus));
         searchRow = new LinearLayout(this);
@@ -1273,7 +1283,13 @@ public class MainActivity extends Screens {
     View buildBottomBar() {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(box(dark ? 0xFF242236 : 0xFFF4F0FC, 100));
+        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                dark ? new int[]{0xEE25143D, 0xEE3B1765, 0xEE25143D}
+                     : new int[]{0xF5EEE5FF, 0xF5E4D5FF, 0xF5EEE5FF});
+        glass.setCornerRadius(dp(100));
+        glass.setStroke(dp(1), dark ? 0x887D54B7 : 0x887E42C5);
+        b.setBackground(glass);
+        b.setElevation(dp(8));
         b.setPadding(dp(6), dp(5), dp(6), dp(5));
         LinearLayout.LayoutParams outer = new LinearLayout.LayoutParams(MATCH, WRAP);
         outer.setMargins(dp(12), dp(4), dp(12), dp(8));
@@ -1349,6 +1365,25 @@ public class MainActivity extends Screens {
         tabsBox.setText(String.valueOf(tabs.size()));
     }
 
+    // ---------------------------------------------------------------- Защита от рекламных ресурсов
+
+    /** Небольшой встроенный список доменов рекламных сетей и трекеров. */
+    boolean isAdResource(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String h = host.toLowerCase(java.util.Locale.ROOT);
+        String[] blocked = {
+                "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+                "adservice.google.com", "adnxs.com",
+                "googletagmanager.com", "google-analytics.com", "scorecardresearch.com",
+                "adform.net", "adsrvr.org", "taboola.com", "outbrain.com",
+                "moatads.com", "criteo.com", "amazon-adsystem.com"
+        };
+        for (String domain : blocked) {
+            if (h.equals(domain) || h.endsWith("." + domain)) return true;
+        }
+        return false;
+    }
+
     // ---------------------------------------------------------------- WebView
 
     WebView createWebView(final Tab t) {
@@ -1375,6 +1410,18 @@ public class MainActivity extends Screens {
         if (!t.priv) w.addJavascriptInterface(new NotifBridge(t), "HerNotify");
 
         w.setWebViewClient(new WebViewClient() {
+            /** Локальная фильтрация типичных рекламных/трекинговых ресурсов. */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (request != null && request.getUrl() != null
+                        && "1".equals(store.getStr("adblock_enabled", "1"))
+                        && isAdResource(request.getUrl().getHost())) {
+                    return new WebResourceResponse("text/plain", "utf-8",
+                            new ByteArrayInputStream(new byte[0]));
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
@@ -2126,17 +2173,17 @@ public class MainActivity extends Screens {
     void fetchWeather() {
         if (weatherChip == null) return;
         if (!wxText.isEmpty() && System.currentTimeMillis() - wxAt < 900000) {
-            weatherChip.setText(wxText);
+            weatherChip.setText("Погода · " + wxText);
             return;
         }
         String provider = store.getStr("weather_provider", "yandex");
         if ("custom".equals(provider)) {
-            weatherChip.setText(tr("\\u2601 Открыть погоду"));
+            weatherChip.setText(tr("Погода"));
             return;
         }
         Location loc = lastLocation();
         if (loc == null) {
-            weatherChip.setText(tr("\\u2601 Нужно местоположение"));
+            weatherChip.setText(tr("Погода"));
             return;
         }
         final double lat = loc.getLatitude();
@@ -2164,7 +2211,7 @@ public class MainActivity extends Screens {
                     wxText = r;
                     wxAt = System.currentTimeMillis();
                 }
-                if (weatherChip != null) weatherChip.setText(r != null ? r : "\u2601 \u2014");
+                if (weatherChip != null) weatherChip.setText(r != null ? "Погода · " + r : "Погода");
             });
         }).start();
     }
