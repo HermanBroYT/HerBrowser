@@ -40,10 +40,15 @@ jobs:
           test -f settings.gradle
           test -f build.gradle
           test -f gradle.properties
+          test -f gradle/wrapper/gradle-wrapper.properties
           test -f app/build.gradle
           test -f app/src/main/AndroidManifest.xml
           test -s app/src/main/res/drawable/herbrowser_cover.png
           test -s app/src/main/res/drawable-nodpi/herbrowser_cover.png
+          test -s app/src/main/res/raw/herbrowser_intro.mp4
+          test -s app/src/main/res/raw/herbrowser_intro_newyear.mp4
+          grep -q 'versionCode 25' app/build.gradle
+          grep -q 'versionName "1.9.0"' app/build.gradle
           grep -q '^android.useAndroidX=true$' gradle.properties
           grep -q 'android:icon="@drawable/herbrowser_cover"' app/src/main/AndroidManifest.xml
           echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
@@ -79,13 +84,13 @@ jobs:
           java -version
           gradle --version
           gradle assembleRelease --no-daemon --stacktrace --warning-mode all
-          test -s app/build/outputs/apk/release/HerBrowser-1.8.9.apk
+          test -s app/build/outputs/apk/release/HerBrowser-1.9.0.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HerBrowser-1.8.9-apk
-          path: app/build/outputs/apk/release/HerBrowser-1.8.9.apk
+          name: HerBrowser-1.9.0-apk
+          path: app/build/outputs/apk/release/HerBrowser-1.9.0.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -94,6 +99,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: HerBrowser ${{ github.ref_name }}
-          body: "HerBrowser 1.8.9 for Android. Internal build 24."
-          files: app/build/outputs/apk/release/HerBrowser-1.8.9.apk
+          body: "HerBrowser 1.9.0 for Android. Internal build 25. Sky Glass 2.0, refreshed branding and seasonal intro."
+          files: app/build/outputs/apk/release/HerBrowser-1.9.0.apk
           make_latest: true
