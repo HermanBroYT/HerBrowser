@@ -1398,30 +1398,9 @@ public class MainActivity extends Screens {
             }
 
             @Override
-            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                try {
-                    if (adblockOn() && !r.isForMainFrame()) {
-                        String reqHost = hostOf(r.getUrl().toString());
-                        if (isAdHost(reqHost) && !adblockExcepted(hostOf(t.lastUrl))) {
-                            t.adBlocked++;
-                            bumpAdblockTotal();
-                            if (t == cur) runOnUiThread(() -> updateShield());
-                            return new android.webkit.WebResourceResponse("text/plain", "UTF-8",
-                                    new java.io.ByteArrayInputStream(new byte[0]));
-                        }
-                    }
-                } catch (Exception ignored) {
-                    // если не удалось проверить — пропускаем запрос как обычно
-                }
-                return super.shouldInterceptRequest(v, r);
-            }
-
-            @Override
             public void onPageStarted(WebView v, String url, Bitmap icon) {
                 t.lastUrl = url;
                 t.favicon = null;
-                t.adBlocked = 0;
-                t.reader = false;
                 if (isBlockedHost(hostOf(url))) {
                     v.stopLoading();
                     runOnUiThread(() -> {
@@ -2284,8 +2263,7 @@ public class MainActivity extends Screens {
         String u = cur.web.getUrl();
         if (u == null) u = cur.lastUrl;
         boolean bad = isHttp(u);
-        String adPart = (adblockOn() && cur.adBlocked > 0) ? ("   \uD83E\uDDF1 " + cur.adBlocked) : "";
-        shieldChip.setText(tr("Защита сайтов  ") + (bad ? "\uD83D\uDEAB" : "\u2705") + adPart);
+        shieldChip.setText(tr("Защита сайтов  ") + (bad ? "\uD83D\uDEAB" : "\u2705"));
         shieldChip.setBackground(box(bad ? (dark ? 0xFF5A2530 : 0xFFFFE0E3) : soft, 12));
         rip(shieldChip, 12);
     }
@@ -2322,14 +2300,9 @@ public class MainActivity extends Screens {
                     + (c != null ? "\nСертификат: " + certName(c.getIssuedTo())
                     + "\nВыдал: " + certName(c.getIssuedBy()) : "");
         }
-        msg += "\n\n\uD83E\uDDF1 " + tr("Блокировщик рекламы") + ": "
-                + (adblockOn() ? tr("включён") : tr("выключен"))
-                + "\n" + tr("Заблокировано на странице") + ": " + cur.adBlocked
-                + "\n" + tr("Всего заблокировано") + ": " + adblockTotal();
         builder().setTitle(tr("Защита сайтов"))
                 .setMessage(msg + "\n\n" + u)
                 .setPositiveButton(tr("Копировать ссылку"), (d, w) -> copy(u))
-                .setNeutralButton(tr("Блокировщик рекламы"), (d, w) -> showAdblockScreen())
                 .setNegativeButton(tr("Закрыть"), null)
                 .show();
     }
@@ -2398,115 +2371,6 @@ public class MainActivity extends Screens {
                     toast(tr("Перевод страницы") + " → " + languages[to[0]]);
                     go(translated);
                 }).setNegativeButton(tr("Отмена"), null).show();
-    }
-
-    // ---------------------------------------------------------------- режим чтения
-
-    void toggleReaderMode() {
-        if (cur == null || cur.home) {
-            toast(tr("Сначала откройте сайт"));
-            return;
-        }
-        if (!cur.reader) {
-            cur.reader = true;
-            cur.web.evaluateJavascript(readerJs(), null);
-            toast(tr("Режим чтения включён"));
-        } else {
-            cur.reader = false;
-            reload();
-            toast(tr("Режим чтения выключен"));
-        }
-    }
-
-    String readerJs() {
-        String fg = String.format(Locale.US, "#%06X", 0xFFFFFF & text);
-        String bgc = String.format(Locale.US, "#%06X", 0xFFFFFF & bg);
-        String subc = String.format(Locale.US, "#%06X", 0xFFFFFF & sub);
-        String ac = String.format(Locale.US, "#%06X", 0xFFFFFF & accent);
-        String label = (tr("Режим чтения") + " \u00B7 HerBrowser").replace("'", "");
-        StringBuilder j = new StringBuilder();
-        j.append("(function(){try{");
-        j.append("var paras=Array.prototype.slice.call(document.querySelectorAll('p'));");
-        j.append("var scores={};var uid=0;");
-        j.append("paras.forEach(function(p){var len=(p.innerText||'').trim().length;if(len<25)return;");
-        j.append("var el=p.parentElement;for(var d=0;d<4&&el;d++){");
-        j.append("var id=el.getAttribute('data-hb');if(!id){id='h'+(uid++);el.setAttribute('data-hb',id);}");
-        j.append("scores[id]=scores[id]||{el:el,score:0};scores[id].score+=len;el=el.parentElement;}});");
-        j.append("var best=null;Object.keys(scores).forEach(function(k){if(!best||scores[k].score>best.score)best=scores[k];});");
-        j.append("var root=best?best.el:document.body;var clone=root.cloneNode(true);");
-        j.append("var kill=clone.querySelectorAll('script,style,iframe,noscript,form,button,nav,aside,svg,video,audio');");
-        j.append("for(var i=0;i<kill.length;i++){kill[i].parentNode&&kill[i].parentNode.removeChild(kill[i]);}");
-        j.append("var all=clone.querySelectorAll('*');");
-        j.append("for(var k=0;k<all.length;k++){var e=all[k];var cn=(e.className||'')+' '+(e.id||'');");
-        j.append("if(/ad[-_]|advert|banner|sponsor|social|share|comment|related|widget|popup|cookie/i.test(cn)){e.parentNode&&e.parentNode.removeChild(e);continue;}");
-        j.append("e.removeAttribute('style');e.removeAttribute('onclick');e.removeAttribute('class');");
-        j.append("if(e.tagName==='A')e.removeAttribute('href');}");
-        j.append("var title=document.title||'';var h1=document.querySelector('h1');");
-        j.append("if(h1&&h1.innerText)title=h1.innerText;");
-        j.append("var esc=function(s){var d=document.createElement('div');d.innerText=s;return d.innerHTML;};");
-        j.append("var html='<!doctype html><html><head><meta name=\\'viewport\\' content=\\'width=device-width,initial-scale=1\\'>'");
-        j.append("+'<style>body{background:").append(bgc).append(";color:").append(fg).append(";font-family:Georgia,serif;'");
-        j.append("+'line-height:1.65;padding:22px 18px 70px;margin:0;font-size:19px;}'");
-        j.append("+'h1{font-family:sans-serif;font-size:25px;margin:0 0 6px;color:").append(fg).append(";}'");
-        j.append("+'.hbsub{color:").append(subc).append(";font-size:13px;margin-bottom:24px;font-family:sans-serif;}'");
-        j.append("+'img{max-width:100%;height:auto;border-radius:10px;margin:14px 0;}'");
-        j.append("+'p{margin:0 0 16px;}a{color:").append(ac).append(";}figcaption{font-size:13px;color:").append(subc).append(";}'");
-        j.append("+'</style></head><body><h1>'+esc(title)+'</h1><div class=\\'hbsub\\'>").append(label).append("</div>'+clone.innerHTML+'</body></html>';");
-        j.append("document.open();document.write(html);document.close();");
-        j.append("}catch(e){}})();");
-        return j.toString();
-    }
-
-    // ---------------------------------------------------------------- экран блокировщика рекламы
-
-    Runnable adblockRefresh;
-
-    void showAdblockScreen() {
-        final LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(12), dp(16), dp(22));
-        final Runnable[] render = new Runnable[1];
-        render[0] = () -> {
-            body.removeAllViews();
-            boolean on = adblockOn();
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
-            lp.bottomMargin = dp(12);
-            body.addView(secRow("\uD83E\uDDF1", tr("Блокировка рекламы и трекеров"),
-                    tr("Скрывает рекламные баннеры и счётчики слежения"),
-                    on ? "\u2705" : "\u274C", v -> { setAdblockOn(!on); render[0].run(); }), lp);
-            LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(MATCH, WRAP);
-            lp2.bottomMargin = dp(12);
-            body.addView(secRow("\uD83D\uDCCA", tr("Заблокировано всего"),
-                    tr("С момента установки HerBrowser"), String.valueOf(adblockTotal()), null), lp2);
-            List<String[]> ex = store.list("adblock_exceptions");
-            TextView exHead = tv(tr("Исключения (реклама разрешена)"), 14, sub);
-            exHead.setPadding(dp(4), dp(4), dp(4), dp(8));
-            body.addView(exHead);
-            if (ex.isEmpty()) {
-                TextView empty = tv(tr("Список пуст"), 14, sub);
-                empty.setPadding(dp(4), 0, dp(4), 0);
-                body.addView(empty);
-            } else {
-                for (final String[] e : ex) {
-                    LinearLayout row = new LinearLayout(this);
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    row.setPadding(dp(10), dp(10), dp(10), dp(10));
-                    row.setBackground(box(dark ? card : 0xFFF9F6FF, 18));
-                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-                    rlp.bottomMargin = dp(8);
-                    TextView host = tv(e[0], 15, text);
-                    row.addView(host, new LinearLayout.LayoutParams(0, WRAP, 1f));
-                    TextView del = tv(tr("Убрать"), 13, accent);
-                    del.setOnClickListener(v -> { setAdblockExcepted(e[0], false); render[0].run(); });
-                    row.addView(del, new LinearLayout.LayoutParams(WRAP, WRAP));
-                    body.addView(row, rlp);
-                }
-            }
-        };
-        render[0].run();
-        Dialog dd = screen(tr("Блокировщик рекламы"), body, true);
-        adblockRefresh = render[0];
-        dd.setOnDismissListener(x -> adblockRefresh = null);
     }
 
     // ---------------------------------------------------------------- вкладки (как в Opera)
@@ -2837,15 +2701,6 @@ public class MainActivity extends Screens {
         boolean translated = host.endsWith(".translate.goog") && cur.origUrl != null;
         c.addView(pageRow("\uD83C\uDF10", translated ? "Показать оригинал" : "Перевести", false,
                 () -> translatePage(), dlg));
-        c.addView(pageRow("\uD83D\uDCD6", cur.reader ? "Выключить режим чтения" : "Режим чтения", cur.reader,
-                () -> toggleReaderMode(), dlg));
-        final boolean exceptedHere = adblockExcepted(host);
-        c.addView(pageRow("\uD83E\uDDF1", exceptedHere ? "Включить блокировку рекламы здесь" : "Отключить блокировку рекламы здесь",
-                false, () -> {
-                    setAdblockExcepted(host, !exceptedHere);
-                    toast(exceptedHere ? "Блокировка рекламы включена для сайта" : "Блокировка рекламы отключена для сайта");
-                    reload();
-                }, dlg));
 
         dlg.setContentView(c);
         Window w = dlg.getWindow();
