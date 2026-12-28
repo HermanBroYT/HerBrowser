@@ -57,7 +57,7 @@ android {
 
     applicationVariants.all { variant ->
         variant.outputs.all {
-            outputFileName = "HerBrowser-1.9.0.apk"
+            outputFileName = "HerBrowser-1.9.0-${variant.name}.apk"
         }
     }
 }
