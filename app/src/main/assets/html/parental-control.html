@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>HerBrowser — Родительский контроль</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0e19;--panel:#171827;--panel2:#202139;--line:#343451;--purple:#9865f5;--pink:#c17bff;--txt:#f5f2ff;--muted:#aaa8c2;--ok:#70d7b1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,#352052 0,transparent 42%),var(--bg);color:var(--txt);font:15px/1.5 Roboto,Arial,sans-serif}
+main{max-width:560px;margin:auto;padding:22px 17px 36px}
+.top{display:flex;align-items:center;gap:12px;padding:8px 2px 22px}.mark{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#a878ff,#6d48d4);font-size:23px;font-weight:800;box-shadow:0 8px 25px #9865f544}.brand{font-weight:800;font-size:18px}.sub{color:var(--muted);font-size:12px}
+h1{font-size:26px;line-height:1.2;margin:8px 0}.lead{color:var(--muted);margin:8px 0 20px}
+.card{background:linear-gradient(145deg,#1d1e32,#151625);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 12px 30px #0003}
+.cardhead{display:flex;align-items:center;gap:12px}.ico{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#30234b;color:#d4b8ff;font-size:20px}.card h2{font-size:17px;margin:0}.hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+.status{margin-top:16px;padding:12px 13px;border-radius:14px;background:#16332f;border:1px solid #28574d;color:#a6f0d7;font-size:13px}
+button{width:100%;border:0;border-radius:14px;padding:14px 16px;margin-top:13px;background:linear-gradient(100deg,#8755e7,#a56af7);color:white;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 7px 20px #8755e733}
+.secondary{background:#29243c;border:1px solid #51416f;color:#e3d5ff;box-shadow:none}
+.row{display:flex;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #303047}.row:first-of-type{margin-top:14px}.row .info{flex:1}.row strong{display:block;font-size:14px}.row small{color:var(--muted);font-size:12px}
+.pill{font-size:11px;color:#b9a1f4;background:#30254b;padding:5px 9px;border-radius:20px}
+.note{font-size:12px;color:var(--muted);margin:17px 3px 0}.footer{text-align:center;color:#77758e;font-size:11px;margin-top:25px}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="mark">H♥</div><div><div class="brand">HerBrowser</div><div class="sub">Внутренний раздел безопасности</div></div></header>
+<h1>Родительский контроль</h1>
+<p class="lead">Управление защитой браузера и ограничениями доступа.</p>
+<section class="card">
+ <div class="cardhead"><div class="ico">♜</div><div><h2>Защита родителей</h2><p class="hint">Доступ подтверждён PIN-кодом родителей</p></div><span class="pill">Защищено</span></div>
+ <div class="status">● Родительский раздел открыт</div>
+ <button onclick="location.href='herbrowser://parental-settings'">Открыть настройки родительского контроля</button>
+ <p class="hint">Настройки откроются во встроенном интерфейсе HerBrowser.</p>
+</section>
+<section class="card">
+ <div class="cardhead"><div class="ico">⚙</div><div><h2>Что можно настроить</h2><p class="hint">Действующие параметры приложения</p></div></div>
+ <div class="row"><div class="info"><strong>Запрещённые сайты</strong><small>Управление списком ограниченных адресов</small></div><span class="pill">Список</span></div>
+ <div class="row"><div class="info"><strong>Защита истории</strong><small>Ограничение доступа к истории просмотров</small></div><span class="pill">Защита</span></div>
+ <div class="row"><div class="info"><strong>Загрузки и пароли</strong><small>Дополнительная защита сохранённых данных</small></div><span class="pill">Защита</span></div>
+ <div class="row"><div class="info"><strong>Приватные вкладки</strong><small>Настройка доступности приватного режима</small></div><span class="pill">Режим</span></div>
+ <button class="secondary" onclick="location.href='herbrowser://parental-settings'">Перейти к настройкам</button>
+</section>
+<p class="note">PIN-код проверяется средствами Android-приложения. Эта HTML-страница не хранит PIN и не заменяет системные средства защиты. Ограничения действуют в пределах возможностей HerBrowser.</p>
+<div class="footer">HerBrowser 1.9.1 · Работает без подключения к интернету</div>
+</main></body></html>
